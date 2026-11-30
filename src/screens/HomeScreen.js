@@ -13,8 +13,10 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { appColors } from '../constants/appColors';
+import { getThemeColors } from '../constants/theme';
 import { Text, Space } from '../components';
 import { useEvents } from '../context/EventContext';
+import { useAuth } from '../context/AuthContext';
 import { categories as eventCategories } from '../data/events';
 
 const { width } = Dimensions.get('window');
@@ -27,6 +29,8 @@ const CATEGORY_ICONS = {
 
 export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEventPress }) => {
   const { events, favorites, toggleFavorite } = useEvents();
+  const { isDarkMode } = useAuth();
+  const theme = getThemeColors(isDarkMode);
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
   const [freeOnly, setFreeOnly] = useState(false);
@@ -85,7 +89,7 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: theme.background }]}>
       <StatusBar barStyle="light-content" backgroundColor={appColors.primary} />
 
       <ScrollView
@@ -193,7 +197,7 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
                   activeOpacity={0.8}
                   style={[
                     styles.categoryItem,
-                    { backgroundColor: isSelected ? cat.color : appColors.white },
+                    { backgroundColor: isSelected ? cat.color : theme.surface },
                   ]}
                 >
                   {iconSource ? (
@@ -224,14 +228,14 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
 
         {/* Section 1: Upcoming Events */}
         <View style={styles.sectionHeader}>
-          <Text text="Upcoming Events" size={18} weight="700" color={appColors.text} />
+          <Text text="Upcoming Events" size={18} weight="700" color={theme.ink} />
           <TouchableOpacity
             activeOpacity={0.6}
             onPress={() => navigation?.navigate('Search')}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text text="See All " size={14} color={appColors.textSecondary} />
-              <Text text="▸" size={14} color={appColors.textSecondary} />
+              <Text text="See All " size={14} color={theme.muted} />
+              <Text text="▸" size={14} color={theme.muted} />
             </View>
           </TouchableOpacity>
         </View>
@@ -251,7 +255,7 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
                   key={event.id}
                   activeOpacity={0.9}
                   onPress={() => openEvent(event)}
-                  style={styles.eventCard}
+                  style={[styles.eventCard, { backgroundColor: theme.surface }]}
                 >
                   <View
                     style={[
@@ -298,7 +302,7 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
                       text={event.title}
                       size={16}
                       weight="700"
-                      color={appColors.text}
+                      color={theme.ink}
                       numberOfLines={1}
                     />
 
@@ -369,14 +373,14 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
         <Space height={24} />
 
         {/* Invite Friends Banner */}
-        <View style={styles.inviteBanner}>
+        <View style={[styles.inviteBanner, { backgroundColor: theme.inviteBg }]}>
           <View style={{ flex: 1 }}>
-            <Text text="Invite your friends" size={18} weight="700" color={appColors.text} />
+            <Text text="Invite your friends" size={18} weight="700" color={theme.ink} />
             <Space height={4} />
             <Text
               text="Share EventHub and discover events together"
               size={13}
-              color={appColors.textSecondary}
+              color={theme.muted}
             />
             <Space height={12} />
             <TouchableOpacity style={styles.inviteBtn} activeOpacity={0.8} onPress={handleInvite}>
@@ -392,14 +396,14 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
 
         {/* Section 2: Nearby Events */}
         <View style={styles.sectionHeader}>
-          <Text text="Nearby You" size={18} weight="700" color={appColors.text} />
+          <Text text="Nearby You" size={18} weight="700" color={theme.ink} />
           <TouchableOpacity
             activeOpacity={0.6}
             onPress={() => navigation?.navigate('Search')}
           >
             <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Text text="See All " size={14} color={appColors.textSecondary} />
-              <Text text="▸" size={14} color={appColors.textSecondary} />
+              <Text text="See All " size={14} color={theme.muted} />
+              <Text text="▸" size={14} color={theme.muted} />
             </View>
           </TouchableOpacity>
         </View>
@@ -412,7 +416,7 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
               key={event.id}
               activeOpacity={0.9}
               onPress={() => openEvent(event)}
-              style={styles.nearbyCard}
+              style={[styles.nearbyCard, { backgroundColor: theme.surface }]}
             >
               <Image
                 source={{ uri: event.image }}
@@ -426,14 +430,14 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
                   }`}
                   size={12}
                   weight="600"
-                  color={appColors.primary}
+                  color={theme.primary}
                 />
                 <Space height={4} />
                 <Text
                   text={event.title}
                   size={15}
                   weight="700"
-                  color={appColors.text}
+                  color={theme.ink}
                   numberOfLines={1}
                 />
                 <Space height={6} />

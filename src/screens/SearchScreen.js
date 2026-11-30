@@ -9,14 +9,17 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEvents } from '../context/EventContext';
+import { useAuth } from '../context/AuthContext';
 import EventCard from '../components/EventCard';
 import { categories } from '../data/events';
-import { colors, radii } from '../constants/theme';
+import { colors, getThemeColors, radii } from '../constants/theme';
 
 export default function SearchScreen({ navigation }) {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const { events } = useEvents();
+  const { isDarkMode } = useAuth();
+  const theme = getThemeColors(isDarkMode);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -29,24 +32,24 @@ export default function SearchScreen({ navigation }) {
   }, [events, query, selectedCategory]);
 
   return (
-    <SafeAreaView style={styles.background} edges={['top']}>
+    <SafeAreaView style={[styles.background, { backgroundColor: theme.background }]} edges={['top']}>
       <View style={styles.header}>
-        <Text style={styles.kicker}>DISCOVER</Text>
-        <Text style={styles.title}>Search events</Text>
+        <Text style={[styles.kicker, { color: theme.primary }]}>DISCOVER</Text>
+        <Text style={[styles.title, { color: theme.ink }]}>Search events</Text>
       </View>
 
-      <View style={styles.inputWrap}>
-        <Text style={styles.icon}>⌕</Text>
+      <View style={[styles.inputWrap, { backgroundColor: theme.surface }]}>
+        <Text style={[styles.icon, { color: theme.primary }]}>⌕</Text>
         <TextInput
           placeholder="Event, city or category"
-          placeholderTextColor={colors.muted}
+          placeholderTextColor={theme.muted}
           value={query}
           onChangeText={setQuery}
-          style={styles.input}
+          style={[styles.input, { color: theme.ink }]}
         />
         {query ? (
           <TouchableOpacity onPress={() => setQuery('')} style={styles.clearBtn}>
-            <Text style={styles.clearText}>✕</Text>
+            <Text style={[styles.clearText, { color: theme.muted }]}>✕</Text>
           </TouchableOpacity>
         ) : null}
       </View>
@@ -63,9 +66,17 @@ export default function SearchScreen({ navigation }) {
             <TouchableOpacity
               key={cat.id}
               onPress={() => setSelectedCategory(cat.name)}
-              style={[styles.chip, active && styles.chipActive]}
+              style={[
+                styles.chip,
+                { backgroundColor: active ? theme.primary : theme.surface },
+              ]}
             >
-              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+              <Text
+                style={[
+                  styles.chipText,
+                  { color: active ? '#FFFFFF' : theme.muted },
+                ]}
+              >
                 {cat.name}
               </Text>
             </TouchableOpacity>
@@ -79,11 +90,13 @@ export default function SearchScreen({ navigation }) {
         keyboardShouldPersistTaps="handled"
       >
         {query || selectedCategory !== 'All' ? (
-          <Text style={styles.result}>
+          <Text style={[styles.result, { color: theme.ink }]}>
             {list.length} {list.length === 1 ? 'event' : 'events'} found
           </Text>
         ) : (
-          <Text style={styles.hint}>Try “music”, “workshop” or “Da Nang”</Text>
+          <Text style={[styles.hint, { color: theme.muted }]}>
+            Try “music”, “workshop” or “Da Nang”
+          </Text>
         )}
 
         {list.length ? (

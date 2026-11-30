@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { appColors } from '../constants/appColors';
+import { getThemeColors } from '../constants/theme';
 import { Text, Space } from '../components';
 import { useAuth } from '../context/AuthContext';
 
@@ -263,7 +264,7 @@ const AvatarPlaceholder = ({ size = 72 }) => (
 
 // ─── Menu Item ───────────────────────────────────────────────────────────────
 
-const MenuItem = ({ icon, label, onPress, showArrow = true, rightContent }) => (
+const MenuItem = ({ icon, label, onPress, showArrow = true, rightContent, textColor, secondaryColor }) => (
   <TouchableOpacity
     style={styles.menuItem}
     onPress={onPress}
@@ -274,13 +275,13 @@ const MenuItem = ({ icon, label, onPress, showArrow = true, rightContent }) => (
       text={label}
       size={15}
       weight="500"
-      color={appColors.text}
+      color={textColor || appColors.text}
       style={{ flex: 1 }}
     />
     {rightContent ? (
       rightContent
     ) : showArrow ? (
-      <Text text="›" size={22} color={appColors.textSecondary} style={{ marginTop: -2 }} />
+      <Text text="›" size={22} color={secondaryColor || appColors.textSecondary} style={{ marginTop: -2 }} />
     ) : null}
   </TouchableOpacity>
 );
@@ -289,6 +290,7 @@ const MenuItem = ({ icon, label, onPress, showArrow = true, rightContent }) => (
 
 export const MenuScreen = ({ navigation, onNavigateBack, onNavigateTo }) => {
   const { user, logout, isDarkMode, toggleDarkMode } = useAuth();
+  const theme = getThemeColors(isDarkMode);
 
   const handleBack = () => {
     if (onNavigateBack) onNavigateBack();
@@ -324,20 +326,23 @@ export const MenuScreen = ({ navigation, onNavigateBack, onNavigateTo }) => {
   };
 
   return (
-    <View style={styles.container}>
-      <StatusBar barStyle="dark-content" backgroundColor={appColors.white} />
+    <View style={[styles.container, { backgroundColor: theme.surface }]}>
+      <StatusBar
+        barStyle={isDarkMode ? 'light-content' : 'dark-content'}
+        backgroundColor={theme.surface}
+      />
 
       {/* Header */}
-      <SafeAreaView style={styles.safeHeader} edges={['top']}>
-        <View style={styles.header}>
+      <SafeAreaView style={[styles.safeHeader, { backgroundColor: theme.surface }]} edges={['top']}>
+        <View style={[styles.header, { borderBottomColor: theme.line }]}>
           <TouchableOpacity
             onPress={handleBack}
-            style={styles.backBtn}
+            style={[styles.backBtn, { backgroundColor: theme.surfaceAlt }]}
             activeOpacity={0.7}
           >
-            <Text text="‹" size={28} color={appColors.text} style={{ marginTop: -4 }} />
+            <Text text="‹" size={28} color={theme.ink} style={{ marginTop: -4 }} />
           </TouchableOpacity>
-          <Text text="Menu" size={18} weight="700" color={appColors.text} />
+          <Text text="Menu" size={18} weight="700" color={theme.ink} />
           <View style={{ width: 40 }} />
         </View>
       </SafeAreaView>
@@ -350,79 +355,95 @@ export const MenuScreen = ({ navigation, onNavigateBack, onNavigateTo }) => {
         <View style={styles.profileSection}>
           <View style={styles.avatarWrapper}>
             <AvatarPlaceholder size={80} />
-            <View style={styles.onlineBadge} />
+            <View style={[styles.onlineBadge, { borderColor: theme.surface }]} />
           </View>
           <Space height={12} />
           <Text
             text={user?.name || 'Event Explorer'}
             size={20}
             weight="700"
-            color={appColors.text}
+            color={theme.ink}
           />
           <Space height={4} />
           <Text
             text={user?.email || 'guest@eventhub.app'}
             size={13}
-            color={appColors.textSecondary}
+            color={theme.muted}
           />
         </View>
 
         {/* Divider */}
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: theme.line }]} />
 
         {/* Menu Items Group 1 */}
         <View style={styles.menuGroup}>
           <MenuItem
-            icon={<IconProfile color={appColors.primary} size={22} />}
+            icon={<IconProfile color={theme.primary} size={22} />}
             label="My Profile"
+            textColor={theme.ink}
+            secondaryColor={theme.muted}
             onPress={() => handleNavigate('profile')}
           />
           <MenuItem
-            icon={<IconMessage color={appColors.primary} size={22} />}
+            icon={<IconMessage color={theme.primary} size={22} />}
             label="Message"
+            textColor={theme.ink}
+            secondaryColor={theme.muted}
             onPress={() => handleNavigate('message')}
           />
           <MenuItem
-            icon={<IconBookmark color={appColors.primary} size={22} />}
+            icon={<IconBookmark color={theme.primary} size={22} />}
             label="Bookmarks"
+            textColor={theme.ink}
+            secondaryColor={theme.muted}
             onPress={() => handleNavigate('bookmarks')}
           />
           <MenuItem
-            icon={<IconCalendar color={appColors.primary} size={22} />}
+            icon={<IconCalendar color={theme.primary} size={22} />}
             label="Calendar"
+            textColor={theme.ink}
+            secondaryColor={theme.muted}
             onPress={() => handleNavigate('calendar')}
           />
           <MenuItem
-            icon={<IconMail color={appColors.primary} size={22} />}
+            icon={<IconMail color={theme.primary} size={22} />}
             label="Contact Us"
+            textColor={theme.ink}
+            secondaryColor={theme.muted}
             onPress={() => handleNavigate('contact')}
           />
         </View>
 
         {/* Divider */}
-        <View style={styles.divider} />
+        <View style={[styles.divider, { backgroundColor: theme.line }]} />
 
         {/* Menu Items Group 2 */}
         <View style={styles.menuGroup}>
           <MenuItem
-            icon={<IconSettings color={appColors.primary} size={22} />}
+            icon={<IconSettings color={theme.primary} size={22} />}
             label="Settings"
+            textColor={theme.ink}
+            secondaryColor={theme.muted}
             onPress={() => handleNavigate('settings')}
           />
           <MenuItem
-            icon={<IconHelp color={appColors.primary} size={22} />}
+            icon={<IconHelp color={theme.primary} size={22} />}
             label="Help Center"
+            textColor={theme.ink}
+            secondaryColor={theme.muted}
             onPress={() => handleNavigate('help')}
           />
           <MenuItem
-            icon={<IconMoon color={appColors.primary} size={22} />}
+            icon={<IconMoon color={theme.primary} size={22} />}
             label="Dark Mode"
+            textColor={theme.ink}
+            secondaryColor={theme.muted}
             showArrow={false}
             rightContent={
               <Switch
                 value={isDarkMode}
                 onValueChange={toggleDarkMode}
-                trackColor={{ false: '#E4DFDF', true: appColors.primary }}
+                trackColor={{ false: '#E4DFDF', true: theme.primary }}
                 thumbColor={appColors.white}
                 ios_backgroundColor="#E4DFDF"
               />
@@ -434,7 +455,7 @@ export const MenuScreen = ({ navigation, onNavigateBack, onNavigateTo }) => {
 
         {/* Logout Button */}
         <TouchableOpacity
-          style={styles.logoutBtn}
+          style={[styles.logoutBtn, { backgroundColor: theme.dangerSoft }]}
           activeOpacity={0.8}
           onPress={() => handleNavigate('logout')}
         >

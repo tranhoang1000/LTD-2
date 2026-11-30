@@ -10,11 +10,12 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { useEvents } from '../context/EventContext';
-import { colors, radii } from '../constants/theme';
+import { colors, getThemeColors, radii } from '../constants/theme';
 
 export default function ProfileScreen({ navigation }) {
-  const { user, logout } = useAuth();
+  const { user, logout, isDarkMode } = useAuth();
   const { favorites, tickets } = useEvents();
+  const theme = getThemeColors(isDarkMode);
 
   const confirmLogout = () =>
     Alert.alert('Log out', 'Are you sure you want to log out?', [
@@ -23,44 +24,44 @@ export default function ProfileScreen({ navigation }) {
     ]);
 
   return (
-    <SafeAreaView style={styles.background} edges={['top']}>
+    <SafeAreaView style={[styles.background, { backgroundColor: theme.background }]} edges={['top']}>
       <ScrollView contentContainerStyle={styles.container}>
-        <Text style={styles.kicker}>YOUR SPACE</Text>
-        <Text style={styles.title}>Profile</Text>
+        <Text style={[styles.kicker, { color: theme.primary }]}>YOUR SPACE</Text>
+        <Text style={[styles.title, { color: theme.ink }]}>Profile</Text>
 
         <View style={styles.profile}>
-          <View style={styles.avatar}>
+          <View style={[styles.avatar, { backgroundColor: theme.primary }]}>
             <Text style={styles.avatarText}>
               {user?.name?.[0]?.toUpperCase() || 'U'}
             </Text>
           </View>
           <View style={{ flex: 1 }}>
-            <Text style={styles.name}>{user?.name || 'Event Explorer'}</Text>
-            <Text style={styles.email}>{user?.email}</Text>
+            <Text style={[styles.name, { color: theme.ink }]}>{user?.name || 'Event Explorer'}</Text>
+            <Text style={[styles.email, { color: theme.muted }]}>{user?.email}</Text>
           </View>
         </View>
 
         <View style={styles.statsRow}>
           <TouchableOpacity
-            style={styles.statCard}
+            style={[styles.statCard, { backgroundColor: theme.surface }]}
             onPress={() => navigation?.navigate('Favorites')}
           >
-            <Text style={styles.statNumber}>{favorites.length}</Text>
-            <Text style={styles.statLabel}>Saved Events</Text>
+            <Text style={[styles.statNumber, { color: theme.primary }]}>{favorites.length}</Text>
+            <Text style={[styles.statLabel, { color: theme.muted }]}>Saved Events</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={styles.statCard}
+            style={[styles.statCard, { backgroundColor: theme.surface }]}
             onPress={() => navigation?.navigate('Tickets')}
           >
-            <Text style={styles.statNumber}>{tickets.length}</Text>
-            <Text style={styles.statLabel}>My Tickets</Text>
+            <Text style={[styles.statNumber, { color: theme.primary }]}>{tickets.length}</Text>
+            <Text style={[styles.statLabel, { color: theme.muted }]}>My Tickets</Text>
           </TouchableOpacity>
         </View>
 
-        <View style={styles.menu}>
-          <Text style={styles.menuTitle}>ACCOUNT</Text>
+        <View style={[styles.menu, { backgroundColor: theme.surface }]}>
+          <Text style={[styles.menuTitle, { color: theme.muted }]}>ACCOUNT</Text>
           <TouchableOpacity
-            style={styles.item}
+            style={[styles.item, { borderBottomColor: theme.line }]}
             onPress={() =>
               Alert.alert(
                 'Personal information',
@@ -68,32 +69,35 @@ export default function ProfileScreen({ navigation }) {
               )
             }
           >
-            <Text style={styles.itemIcon}>◉</Text>
-            <Text style={styles.itemText}>Personal information</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Text style={[styles.itemIcon, { color: theme.primary }]}>◉</Text>
+            <Text style={[styles.itemText, { color: theme.ink }]}>Personal information</Text>
+            <Text style={[styles.chevron, { color: theme.muted }]}>›</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={styles.item}
+            style={[styles.item, { borderBottomColor: theme.line }]}
             onPress={() => navigation?.navigate('Tickets')}
           >
-            <Text style={styles.itemIcon}>🎟</Text>
-            <Text style={styles.itemText}>My booked tickets</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Text style={[styles.itemIcon, { color: theme.primary }]}>🎟</Text>
+            <Text style={[styles.itemText, { color: theme.ink }]}>My booked tickets</Text>
+            <Text style={[styles.chevron, { color: theme.muted }]}>›</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
             style={[styles.item, { borderBottomWidth: 0 }]}
             onPress={() => navigation?.navigate('Menu')}
           >
-            <Text style={styles.itemIcon}>⚙</Text>
-            <Text style={styles.itemText}>App menu & settings</Text>
-            <Text style={styles.chevron}>›</Text>
+            <Text style={[styles.itemIcon, { color: theme.primary }]}>⚙</Text>
+            <Text style={[styles.itemText, { color: theme.ink }]}>App menu & settings</Text>
+            <Text style={[styles.chevron, { color: theme.muted }]}>›</Text>
           </TouchableOpacity>
         </View>
 
-        <TouchableOpacity style={styles.logout} onPress={confirmLogout}>
-          <Text style={styles.logoutText}>Log out</Text>
+        <TouchableOpacity
+          style={[styles.logout, { backgroundColor: theme.dangerSoft }]}
+          onPress={confirmLogout}
+        >
+          <Text style={[styles.logoutText, { color: theme.danger }]}>Log out</Text>
         </TouchableOpacity>
       </ScrollView>
     </SafeAreaView>

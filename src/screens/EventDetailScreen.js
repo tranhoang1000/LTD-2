@@ -10,13 +10,16 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEvents } from '../context/EventContext';
+import { useAuth } from '../context/AuthContext';
 import CustomButton from '../components/CustomButton';
-import { colors } from '../constants/theme';
+import { colors, getThemeColors } from '../constants/theme';
 
 export default function EventDetailScreen({ route, navigation }) {
   const { event } = route.params;
   const insets = useSafeAreaInsets();
   const { favorites, toggleFavorite, buyTicket, tickets } = useEvents();
+  const { isDarkMode } = useAuth();
+  const theme = getThemeColors(isDarkMode);
 
   const favorite = favorites.includes(event.id);
   const booked = tickets.some((ticket) => ticket.id === event.id);
@@ -38,7 +41,7 @@ export default function EventDetailScreen({ route, navigation }) {
 
   return (
     <ScrollView
-      style={styles.background}
+      style={[styles.background, { backgroundColor: theme.background }]}
       contentContainerStyle={{ paddingBottom: Math.max(24, insets.bottom + 12) }}
       showsVerticalScrollIndicator={false}
     >
@@ -54,39 +57,55 @@ export default function EventDetailScreen({ route, navigation }) {
           style={[styles.favorite, { top: Math.max(16, insets.top + 8) }]}
           onPress={() => toggleFavorite(event.id)}
         >
-          <Text style={styles.favoriteText}>{favorite ? '♥' : '♡'}</Text>
+          <Text style={[styles.favoriteText, { color: theme.primary }]}>
+            {favorite ? '♥' : '♡'}
+          </Text>
         </TouchableOpacity>
       </View>
 
-      <View style={styles.content}>
-        <Text style={styles.category}>{event.category}</Text>
-        <Text style={styles.title}>{event.title}</Text>
+      <View style={[styles.content, { backgroundColor: theme.background }]}>
+        <Text style={[styles.category, { color: theme.primary }]}>{event.category}</Text>
+        <Text style={[styles.title, { color: theme.ink }]}>{event.title}</Text>
 
         <View style={styles.info}>
-          <Text style={styles.infoIcon}>◷</Text>
+          <Text
+            style={[
+              styles.infoIcon,
+              { color: theme.primary, backgroundColor: theme.primarySoft },
+            ]}
+          >
+            ◷
+          </Text>
           <View style={styles.infoBody}>
-            <Text style={styles.infoLabel}>DATE & TIME</Text>
-            <Text style={styles.infoText}>
+            <Text style={[styles.infoLabel, { color: theme.muted }]}>DATE & TIME</Text>
+            <Text style={[styles.infoText, { color: theme.ink }]}>
               {event.date} · {event.time}
             </Text>
           </View>
         </View>
 
         <View style={styles.info}>
-          <Text style={styles.infoIcon}>⌖</Text>
+          <Text
+            style={[
+              styles.infoIcon,
+              { color: theme.primary, backgroundColor: theme.primarySoft },
+            ]}
+          >
+            ⌖
+          </Text>
           <View style={styles.infoBody}>
-            <Text style={styles.infoLabel}>LOCATION</Text>
-            <Text style={styles.infoText}>{event.location}</Text>
+            <Text style={[styles.infoLabel, { color: theme.muted }]}>LOCATION</Text>
+            <Text style={[styles.infoText, { color: theme.ink }]}>{event.location}</Text>
           </View>
         </View>
 
-        <Text style={styles.heading}>About this event</Text>
-        <Text style={styles.description}>{event.description}</Text>
+        <Text style={[styles.heading, { color: theme.ink }]}>About this event</Text>
+        <Text style={[styles.description, { color: theme.muted }]}>{event.description}</Text>
 
-        <View style={styles.bottom}>
+        <View style={[styles.bottom, { borderTopColor: theme.line }]}>
           <View>
-            <Text style={styles.priceLabel}>TICKET PRICE</Text>
-            <Text style={styles.price}>
+            <Text style={[styles.priceLabel, { color: theme.muted }]}>TICKET PRICE</Text>
+            <Text style={[styles.price, { color: theme.ink }]}>
               {event.price ? `${event.price.toLocaleString('vi-VN')} đ` : 'Free'}
             </Text>
           </View>

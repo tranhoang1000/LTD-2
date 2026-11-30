@@ -2,22 +2,27 @@ import React from 'react';
 import { View, Text, ScrollView, StyleSheet } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEvents } from '../context/EventContext';
+import { useAuth } from '../context/AuthContext';
 import EventCard from '../components/EventCard';
-import { colors } from '../constants/theme';
+import { colors, getThemeColors } from '../constants/theme';
 
 export default function FavoriteScreen({ navigation }) {
   const { events, favorites } = useEvents();
+  const { isDarkMode } = useAuth();
+  const theme = getThemeColors(isDarkMode);
   const list = events.filter((event) => favorites.includes(event.id));
 
   return (
-    <SafeAreaView style={styles.background} edges={['top']}>
+    <SafeAreaView style={[styles.background, { backgroundColor: theme.background }]} edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.kicker}>YOUR COLLECTION</Text>
-        <Text style={styles.title}>Saved events</Text>
-        <Text style={styles.subtitle}>Keep the experiences you do not want to miss.</Text>
+        <Text style={[styles.kicker, { color: theme.primary }]}>YOUR COLLECTION</Text>
+        <Text style={[styles.title, { color: theme.ink }]}>Saved events</Text>
+        <Text style={[styles.subtitle, { color: theme.muted }]}>
+          Keep the experiences you do not want to miss.
+        </Text>
 
         {list.length ? (
           list.map((event) => (
@@ -29,9 +34,9 @@ export default function FavoriteScreen({ navigation }) {
           ))
         ) : (
           <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>♡</Text>
-            <Text style={styles.emptyTitle}>Nothing saved yet</Text>
-            <Text style={styles.emptyText}>
+            <Text style={[styles.emptyIcon, { color: theme.primary }]}>♡</Text>
+            <Text style={[styles.emptyTitle, { color: theme.ink }]}>Nothing saved yet</Text>
+            <Text style={[styles.emptyText, { color: theme.muted }]}>
               Tap the heart on an event to save it here.
             </Text>
           </View>

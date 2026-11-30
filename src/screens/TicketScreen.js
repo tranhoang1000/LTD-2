@@ -9,10 +9,13 @@ import {
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useEvents } from '../context/EventContext';
-import { colors, radii } from '../constants/theme';
+import { useAuth } from '../context/AuthContext';
+import { colors, getThemeColors, radii } from '../constants/theme';
 
 export default function TicketScreen({ navigation }) {
   const { tickets, cancelTicket } = useEvents();
+  const { isDarkMode } = useAuth();
+  const theme = getThemeColors(isDarkMode);
 
   const handleCancel = (event) => {
     Alert.alert('Cancel booking', `Cancel your ticket for "${event.title}"?`, [
@@ -26,14 +29,16 @@ export default function TicketScreen({ navigation }) {
   };
 
   return (
-    <SafeAreaView style={styles.background} edges={['top']}>
+    <SafeAreaView style={[styles.background, { backgroundColor: theme.background }]} edges={['top']}>
       <ScrollView
         contentContainerStyle={styles.container}
         showsVerticalScrollIndicator={false}
       >
-        <Text style={styles.kicker}>YOUR PLANS</Text>
-        <Text style={styles.title}>My tickets</Text>
-        <Text style={styles.subtitle}>Everything you have booked, in one place.</Text>
+        <Text style={[styles.kicker, { color: theme.primary }]}>YOUR PLANS</Text>
+        <Text style={[styles.title, { color: theme.ink }]}>My tickets</Text>
+        <Text style={[styles.subtitle, { color: theme.muted }]}>
+          Everything you have booked, in one place.
+        </Text>
 
         {tickets.length ? (
           tickets.map((event) => (
@@ -41,52 +46,56 @@ export default function TicketScreen({ navigation }) {
               key={event.id}
               activeOpacity={0.9}
               onPress={() => navigation?.navigate('EventDetail', { event })}
-              style={styles.ticket}
+              style={[styles.ticket, { backgroundColor: theme.surface }]}
             >
               <View style={styles.ticketTop}>
                 <View style={{ flex: 1, marginRight: 10 }}>
-                  <Text style={styles.category}>{event.category}</Text>
-                  <Text style={styles.name}>{event.title}</Text>
+                  <Text style={[styles.category, { color: theme.primary }]}>
+                    {event.category}
+                  </Text>
+                  <Text style={[styles.name, { color: theme.ink }]}>{event.title}</Text>
                 </View>
                 <Text style={styles.status}>CONFIRMED</Text>
               </View>
 
               <View style={styles.detailRow}>
-                <Text style={styles.detailIcon}>◷</Text>
-                <Text style={styles.detail}>
+                <Text style={[styles.detailIcon, { color: theme.primary }]}>◷</Text>
+                <Text style={[styles.detail, { color: theme.muted }]}>
                   {event.date} · {event.time}
                 </Text>
               </View>
 
               <View style={styles.detailRow}>
-                <Text style={styles.detailIcon}>⌖</Text>
-                <Text style={styles.detail}>{event.location}</Text>
+                <Text style={[styles.detailIcon, { color: theme.primary }]}>⌖</Text>
+                <Text style={[styles.detail, { color: theme.muted }]}>{event.location}</Text>
               </View>
 
-              <View style={styles.divider} />
+              <View style={[styles.divider, { borderTopColor: theme.line }]} />
 
               <View style={styles.ticketFooter}>
                 <View>
-                  <Text style={styles.codeLabel}>TICKET CODE</Text>
-                  <Text style={styles.code}>
+                  <Text style={[styles.codeLabel, { color: theme.muted }]}>TICKET CODE</Text>
+                  <Text style={[styles.code, { color: theme.ink }]}>
                     EVENTHUB · {event.id.toUpperCase()} · {event.date.replaceAll('/', '')}
                   </Text>
                 </View>
 
                 <TouchableOpacity
                   onPress={() => handleCancel(event)}
-                  style={styles.cancelBtn}
+                  style={[styles.cancelBtn, { backgroundColor: theme.dangerSoft }]}
                 >
-                  <Text style={styles.cancelText}>Cancel</Text>
+                  <Text style={[styles.cancelText, { color: theme.danger }]}>Cancel</Text>
                 </TouchableOpacity>
               </View>
             </TouchableOpacity>
           ))
         ) : (
           <View style={styles.empty}>
-            <Text style={styles.emptyIcon}>▱</Text>
-            <Text style={styles.emptyTitle}>No tickets yet</Text>
-            <Text style={styles.emptyText}>Your booked events will appear here.</Text>
+            <Text style={[styles.emptyIcon, { color: theme.primary }]}>▱</Text>
+            <Text style={[styles.emptyTitle, { color: theme.ink }]}>No tickets yet</Text>
+            <Text style={[styles.emptyText, { color: theme.muted }]}>
+              Your booked events will appear here.
+            </Text>
           </View>
         )}
       </ScrollView>
