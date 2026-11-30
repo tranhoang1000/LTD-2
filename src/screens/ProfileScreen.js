@@ -62,15 +62,10 @@ export default function ProfileScreen({ navigation }) {
           <Text style={[styles.menuTitle, { color: theme.muted }]}>ACCOUNT</Text>
           <TouchableOpacity
             style={[styles.item, { borderBottomColor: theme.line }]}
-            onPress={() =>
-              Alert.alert(
-                'Personal information',
-                `Name: ${user?.name || 'Event Explorer'}\nEmail: ${user?.email || ''}`
-              )
-            }
+            onPress={() => navigation?.navigate('EditProfile')}
           >
             <Text style={[styles.itemIcon, { color: theme.primary }]}>◉</Text>
-            <Text style={[styles.itemText, { color: theme.ink }]}>Personal information</Text>
+            <Text style={[styles.itemText, { color: theme.ink }]}>Edit personal information</Text>
             <Text style={[styles.chevron, { color: theme.muted }]}>›</Text>
           </TouchableOpacity>
 

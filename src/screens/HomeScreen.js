@@ -72,10 +72,7 @@ export const HomeScreen = ({ navigation, onOpenDrawer, onNotificationPress, onEv
       onNotificationPress();
       return;
     }
-    Alert.alert(
-      'Notifications',
-      `You have ${events.length} upcoming events in Da Nang. Tap any event to view details or book a ticket.`
-    );
+    navigation?.navigate('Notifications');
   };
 
   const handleInvite = async () => {

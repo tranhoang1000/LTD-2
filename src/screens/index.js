@@ -19,3 +19,5 @@ export { default as FavoriteScreen } from './FavoriteScreen';
 export { default as TicketScreen } from './TicketScreen';
 export { default as ProfileScreen } from './ProfileScreen';
 export { default as EventDetailScreen } from './EventDetailScreen';
+export { default as EditProfileScreen } from './EditProfileScreen';
+export { default as NotificationsScreen } from './NotificationsScreen';

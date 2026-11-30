@@ -305,13 +305,25 @@ export const MenuScreen = ({ navigation, onNavigateBack, onNavigateTo }) => {
 
     switch (target) {
       case 'profile':
-        navigation?.navigate('Main', { screen: 'Profile' });
+        navigation?.navigate('EditProfile');
         break;
       case 'bookmarks':
         navigation?.navigate('Main', { screen: 'Favorites' });
         break;
       case 'calendar':
         navigation?.navigate('Main', { screen: 'Tickets' });
+        break;
+      case 'message':
+        navigation?.navigate('Notifications');
+        break;
+      case 'contact':
+        Alert.alert('Contact Us', 'EventHub Support\nEmail: support@eventhub.app\nDa Nang, Vietnam');
+        break;
+      case 'help':
+        Alert.alert(
+          'Help Center',
+          '• Browse events on Explore or Search.\n• Tap ♡ to save favorites.\n• Book tickets in Event Detail and view them in Tickets.'
+        );
         break;
       case 'logout':
         Alert.alert('Logout', 'Are you sure you want to log out?', [
@@ -320,7 +332,7 @@ export const MenuScreen = ({ navigation, onNavigateBack, onNavigateTo }) => {
         ]);
         break;
       default:
-        Alert.alert('Coming soon', 'This section is under development.');
+        Alert.alert('Settings', 'Dark Mode can be toggled directly below.');
         break;
     }
   };

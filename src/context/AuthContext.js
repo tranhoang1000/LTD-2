@@ -105,6 +105,17 @@ export function AuthProvider({ children }) {
     await AsyncStorage.setItem(STORAGE_KEYS.DARK_MODE, String(next));
   };
 
+  const updateProfile = async (name) => {
+    const trimmedName = (name || '').trim();
+    if (!trimmedName) {
+      throw new Error('Display name cannot be empty.');
+    }
+    const nextUser = { ...(user || {}), name: trimmedName };
+    setUser(nextUser);
+    await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(nextUser));
+    return nextUser;
+  };
+
   const logout = async () => {
     setUser(null);
     await AsyncStorage.removeItem(STORAGE_KEYS.USER);
@@ -122,6 +133,7 @@ export function AuthProvider({ children }) {
         logout,
         completeOnboarding,
         toggleDarkMode,
+        updateProfile,
       }}
     >
       {children}

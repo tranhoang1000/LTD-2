@@ -6,6 +6,8 @@ import AuthNavigator from './AuthNavigator';
 import AppNavigator from './AppNavigator';
 import EventDetailScreen from '../screens/EventDetailScreen';
 import MenuScreen from '../screens/MenuScreen';
+import EditProfileScreen from '../screens/EditProfileScreen';
+import NotificationsScreen from '../screens/NotificationsScreen';
 import SplashScreen from '../screens/SplashScreen';
 import OnboardingScreen from '../screens/OnboardingScreen';
 
@@ -34,6 +36,8 @@ export default function RootNavigator() {
             <Stack.Screen name="Main" component={AppNavigator} />
             <Stack.Screen name="EventDetail" component={EventDetailScreen} />
             <Stack.Screen name="Menu" component={MenuScreen} />
+            <Stack.Screen name="EditProfile" component={EditProfileScreen} />
+            <Stack.Screen name="Notifications" component={NotificationsScreen} />
           </>
         )}
       </Stack.Navigator>
