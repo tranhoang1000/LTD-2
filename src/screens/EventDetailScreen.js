@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   View,
   Text,
@@ -12,7 +12,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useEvents } from '../context/EventContext';
 import { useAuth } from '../context/AuthContext';
 import CustomButton from '../components/CustomButton';
-import { colors, getThemeColors } from '../constants/theme';
+import { getThemeColors } from '../constants/theme';
 
 export default function EventDetailScreen({ route, navigation }) {
   const { event } = route.params;
@@ -20,23 +20,30 @@ export default function EventDetailScreen({ route, navigation }) {
   const { favorites, toggleFavorite, buyTicket, tickets } = useEvents();
   const { isDarkMode } = useAuth();
   const theme = getThemeColors(isDarkMode);
+  const [quantity, setQuantity] = useState(1);
 
   const favorite = favorites.includes(event.id);
-  const booked = tickets.some((ticket) => ticket.id === event.id);
+  const existingTicket = tickets.find((ticket) => ticket.id === event.id);
+  const booked = Boolean(existingTicket);
+  const totalPrice = (event.price || 0) * quantity;
 
   const buy = async () => {
     if (booked) {
       navigation.navigate('Main', { screen: 'Tickets' });
       return;
     }
-    await buyTicket(event);
-    Alert.alert('Booking confirmed', 'Your ticket is now in My tickets.', [
-      { text: 'Stay here', style: 'cancel' },
-      {
-        text: 'View tickets',
-        onPress: () => navigation.navigate('Main', { screen: 'Tickets' }),
-      },
-    ]);
+    await buyTicket(event, quantity);
+    Alert.alert(
+      'Booking confirmed',
+      `${quantity} ${quantity === 1 ? 'ticket' : 'tickets'} booked for ${event.title}.`,
+      [
+        { text: 'Stay here', style: 'cancel' },
+        {
+          text: 'View tickets',
+          onPress: () => navigation.navigate('Main', { screen: 'Tickets' }),
+        },
+      ]
+    );
   };
 
   return (
@@ -102,11 +109,45 @@ export default function EventDetailScreen({ route, navigation }) {
         <Text style={[styles.heading, { color: theme.ink }]}>About this event</Text>
         <Text style={[styles.description, { color: theme.muted }]}>{event.description}</Text>
 
+        {!booked ? (
+          <View style={[styles.qtyRow, { backgroundColor: theme.surface }]}>
+            <View>
+              <Text style={[styles.qtyLabel, { color: theme.ink }]}>Tickets</Text>
+              <Text style={[styles.qtyHint, { color: theme.muted }]}>Max 5 per order</Text>
+            </View>
+            <View style={styles.stepper}>
+              <TouchableOpacity
+                onPress={() => setQuantity((q) => Math.max(1, q - 1))}
+                style={[styles.stepBtn, { backgroundColor: theme.primarySoft }]}
+              >
+                <Text style={[styles.stepText, { color: theme.primary }]}>−</Text>
+              </TouchableOpacity>
+              <Text style={[styles.qtyValue, { color: theme.ink }]}>{quantity}</Text>
+              <TouchableOpacity
+                onPress={() => setQuantity((q) => Math.min(5, q + 1))}
+                style={[styles.stepBtn, { backgroundColor: theme.primarySoft }]}
+              >
+                <Text style={[styles.stepText, { color: theme.primary }]}>+</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        ) : null}
+
         <View style={[styles.bottom, { borderTopColor: theme.line }]}>
           <View>
-            <Text style={[styles.priceLabel, { color: theme.muted }]}>TICKET PRICE</Text>
+            <Text style={[styles.priceLabel, { color: theme.muted }]}>
+              {booked ? `BOOKED (${existingTicket.quantity || 1}x)` : 'TOTAL PRICE'}
+            </Text>
             <Text style={[styles.price, { color: theme.ink }]}>
-              {event.price ? `${event.price.toLocaleString('vi-VN')} đ` : 'Free'}
+              {booked
+                ? existingTicket.totalPrice
+                  ? `${existingTicket.totalPrice.toLocaleString('vi-VN')} đ`
+                  : event.price
+                    ? `${event.price.toLocaleString('vi-VN')} đ`
+                    : 'Free'
+                : totalPrice
+                  ? `${totalPrice.toLocaleString('vi-VN')} đ`
+                  : 'Free'}
             </Text>
           </View>
           <View style={styles.button}>
@@ -119,8 +160,8 @@ export default function EventDetailScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  background: { flex: 1, backgroundColor: colors.background },
-  image: { width: '100%', height: 320, backgroundColor: colors.primarySoft },
+  background: { flex: 1 },
+  image: { width: '100%', height: 320, backgroundColor: '#EEF0FF' },
   back: {
     position: 'absolute',
     left: 18,
@@ -190,23 +231,41 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     marginTop: 4,
   },
-  heading: { color: colors.ink, fontSize: 20, fontWeight: '900', marginTop: 28 },
-  description: { color: colors.muted, fontSize: 15, lineHeight: 23, marginTop: 9 },
+  heading: { fontSize: 20, fontWeight: '900', marginTop: 28 },
+  description: { fontSize: 15, lineHeight: 23, marginTop: 9 },
+  qtyRow: {
+    marginTop: 22,
+    padding: 14,
+    borderRadius: 16,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  qtyLabel: { fontSize: 15, fontWeight: '800' },
+  qtyHint: { fontSize: 12, marginTop: 2 },
+  stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  stepBtn: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  stepText: { fontSize: 20, fontWeight: '800', lineHeight: 22 },
+  qtyValue: { fontSize: 17, fontWeight: '900', minWidth: 20, textAlign: 'center' },
   bottom: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginTop: 26,
+    marginTop: 22,
     paddingTop: 18,
     borderTopWidth: 1,
-    borderTopColor: colors.line,
   },
   priceLabel: {
-    color: colors.muted,
     fontSize: 10,
     fontWeight: '900',
     letterSpacing: 1,
   },
-  price: { color: colors.ink, fontSize: 20, fontWeight: '900', marginTop: 3 },
+  price: { fontSize: 20, fontWeight: '900', marginTop: 3 },
   button: { width: 150 },
 });

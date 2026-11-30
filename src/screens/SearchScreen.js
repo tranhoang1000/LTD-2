@@ -17,19 +17,26 @@ import { colors, getThemeColors, radii } from '../constants/theme';
 export default function SearchScreen({ navigation }) {
   const [query, setQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
+  const [sortBy, setSortBy] = useState('default'); // 'default' | 'priceAsc' | 'free'
   const { events } = useEvents();
   const { isDarkMode } = useAuth();
   const theme = getThemeColors(isDarkMode);
 
   const list = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return events.filter((event) => {
+    const filtered = events.filter((event) => {
       const matchCat = selectedCategory === 'All' || event.category === selectedCategory;
+      const matchFree = sortBy !== 'free' || event.price === 0;
       const matchQuery =
         !q || `${event.title} ${event.category} ${event.location}`.toLowerCase().includes(q);
-      return matchCat && matchQuery;
+      return matchCat && matchFree && matchQuery;
     });
-  }, [events, query, selectedCategory]);
+
+    if (sortBy === 'priceAsc') {
+      return [...filtered].sort((a, b) => (a.price || 0) - (b.price || 0));
+    }
+    return filtered;
+  }, [events, query, selectedCategory, sortBy]);
 
   return (
     <SafeAreaView style={[styles.background, { backgroundColor: theme.background }]} edges={['top']}>
@@ -89,15 +96,41 @@ export default function SearchScreen({ navigation }) {
         showsVerticalScrollIndicator={false}
         keyboardShouldPersistTaps="handled"
       >
-        {query || selectedCategory !== 'All' ? (
-          <Text style={[styles.result, { color: theme.ink }]}>
-            {list.length} {list.length === 1 ? 'event' : 'events'} found
+        <View style={styles.resultsHeader}>
+          <Text style={[styles.result, { color: theme.ink, marginBottom: 0 }]}>
+            {query || selectedCategory !== 'All' || sortBy !== 'default'
+              ? `${list.length} ${list.length === 1 ? 'event' : 'events'} found`
+              : 'All events'}
           </Text>
-        ) : (
-          <Text style={[styles.hint, { color: theme.muted }]}>
-            Try “music”, “workshop” or “Da Nang”
-          </Text>
-        )}
+          <View style={styles.sortRow}>
+            {[
+              { key: 'default', label: 'All' },
+              { key: 'priceAsc', label: 'Price ↑' },
+              { key: 'free', label: 'Free' },
+            ].map((opt) => {
+              const active = sortBy === opt.key;
+              return (
+                <TouchableOpacity
+                  key={opt.key}
+                  onPress={() => setSortBy(opt.key)}
+                  style={[
+                    styles.sortBtn,
+                    { backgroundColor: active ? theme.primarySoft : theme.surface },
+                  ]}
+                >
+                  <Text
+                    style={[
+                      styles.sortText,
+                      { color: active ? theme.primary : theme.muted },
+                    ]}
+                  >
+                    {opt.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
+        </View>
 
         {list.length ? (
           list.map((event) => (
@@ -147,6 +180,15 @@ const styles = StyleSheet.create({
   chipText: { fontSize: 13, fontWeight: '700', color: colors.muted },
   chipTextActive: { color: colors.surface },
   results: { padding: 20, paddingTop: 16, paddingBottom: 30 },
+  resultsHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 14,
+  },
+  sortRow: { flexDirection: 'row', gap: 6 },
+  sortBtn: { paddingHorizontal: 10, paddingVertical: 5, borderRadius: 10 },
+  sortText: { fontSize: 12, fontWeight: '700' },
   result: { color: colors.ink, fontSize: 14, fontWeight: '800', marginBottom: 14 },
   hint: { color: colors.muted, fontSize: 14, marginBottom: 16 },
   empty: { paddingVertical: 40, alignItems: 'center' },

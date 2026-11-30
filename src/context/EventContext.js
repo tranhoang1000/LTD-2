@@ -39,9 +39,16 @@ export function EventProvider({ children }) {
     });
   };
 
-  const buyTicket = async (event) => {
+  const buyTicket = async (event, quantity = 1) => {
     if (tickets.some((item) => item.id === event.id)) return false;
-    const next = [...tickets, event];
+    const qty = Math.max(1, Math.min(5, quantity));
+    const booking = {
+      ...event,
+      quantity: qty,
+      totalPrice: (event.price || 0) * qty,
+      bookedAt: new Date().toISOString(),
+    };
+    const next = [...tickets, booking];
     setTickets(next);
     await AsyncStorage.setItem('tickets', JSON.stringify(next));
     return true;

@@ -12,6 +12,8 @@ import { useEvents } from '../context/EventContext';
 import { useAuth } from '../context/AuthContext';
 import { colors, getThemeColors, radii } from '../constants/theme';
 
+const BARCODE_WIDTHS = [2, 1, 3, 1, 2, 2, 1, 3, 1, 2, 1, 2, 3, 1, 2, 1, 1, 3, 2, 1];
+
 export default function TicketScreen({ navigation }) {
   const { tickets, cancelTicket } = useEvents();
   const { isDarkMode } = useAuth();
@@ -70,7 +72,32 @@ export default function TicketScreen({ navigation }) {
                 <Text style={[styles.detail, { color: theme.muted }]}>{event.location}</Text>
               </View>
 
+              <View style={styles.metaStrip}>
+                <Text style={[styles.metaPill, { backgroundColor: theme.primarySoft, color: theme.primary }]}>
+                  {event.quantity || 1} {(event.quantity || 1) === 1 ? 'ticket' : 'tickets'}
+                </Text>
+                <Text style={[styles.metaTotal, { color: theme.ink }]}>
+                  {event.totalPrice
+                    ? `${event.totalPrice.toLocaleString('vi-VN')} đ`
+                    : event.price
+                      ? `${event.price.toLocaleString('vi-VN')} đ`
+                      : 'Free'}
+                </Text>
+              </View>
+
               <View style={[styles.divider, { borderTopColor: theme.line }]} />
+
+              <View style={styles.barcodeRow}>
+                {BARCODE_WIDTHS.map((w, idx) => (
+                  <View
+                    key={idx}
+                    style={[
+                      styles.barcodeBar,
+                      { width: w * 2, backgroundColor: theme.ink, opacity: 0.75 },
+                    ]}
+                  />
+                ))}
+              </View>
 
               <View style={styles.ticketFooter}>
                 <View>
@@ -126,6 +153,30 @@ const styles = StyleSheet.create({
   detailRow: { flexDirection: 'row', alignItems: 'center', marginTop: 14 },
   detailIcon: { color: colors.primary, fontSize: 18, width: 25 },
   detail: { color: colors.muted, fontSize: 13, flex: 1 },
+  metaStrip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 14,
+  },
+  metaPill: {
+    fontSize: 11,
+    fontWeight: '800',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+    overflow: 'hidden',
+  },
+  metaTotal: { fontSize: 14, fontWeight: '900' },
+  barcodeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    height: 28,
+    marginBottom: 12,
+    paddingHorizontal: 2,
+  },
+  barcodeBar: { height: '100%', borderRadius: 1 },
   divider: {
     borderTopWidth: 1,
     borderStyle: 'dashed',
