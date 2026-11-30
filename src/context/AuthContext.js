@@ -1,12 +1,132 @@
-import React,{createContext,useContext,useEffect,useState} from 'react';
+import React, { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-const AuthContext=createContext();
-export function AuthProvider({children}){
- const [user,setUser]=useState(null),[loading,setLoading]=useState(true);
- useEffect(()=>{AsyncStorage.getItem('eventhub_user').then(x=>setUser(x?JSON.parse(x):null)).finally(()=>setLoading(false))},[]);
- const login=async(email,password)=>{if(!email||!password)throw Error('Vui lòng nhập đầy đủ thông tin'); const u={name:email.split('@')[0],email};setUser(u);await AsyncStorage.setItem('eventhub_user',JSON.stringify(u));};
- const register=async(name,email,password)=>{if(!name||!email||!password)throw Error('Vui lòng nhập đầy đủ thông tin');const u={name,email};setUser(u);await AsyncStorage.setItem('eventhub_user',JSON.stringify(u));};
- const logout=async()=>{setUser(null);await AsyncStorage.removeItem('eventhub_user')};
- return <AuthContext.Provider value={{user,loading,login,register,logout}}>{children}</AuthContext.Provider>
+
+const AuthContext = createContext();
+
+const STORAGE_KEYS = {
+  USER: 'eventhub_user',
+  DARK_MODE: 'eventhub_dark_mode',
+};
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(null);
+  const [hasOnboarded, setHasOnboarded] = useState(false);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    const minSplashDelay = new Promise((resolve) => setTimeout(resolve, 1200));
+
+    const loadSession = async () => {
+      try {
+        const [[, rawUser], [, darkMode]] = await AsyncStorage.multiGet([
+          STORAGE_KEYS.USER,
+          STORAGE_KEYS.DARK_MODE,
+        ]);
+
+        if (!active) return;
+
+        if (rawUser) {
+          try {
+            setUser(JSON.parse(rawUser));
+          } catch {
+            await AsyncStorage.removeItem(STORAGE_KEYS.USER);
+          }
+        }
+        setIsDarkMode(darkMode === 'true');
+      } finally {
+        await minSplashDelay;
+        if (active) setLoading(false);
+      }
+    };
+
+    loadSession();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const login = async (email, password, remember = true) => {
+    const trimmedEmail = (email || '').trim().toLowerCase();
+    if (!trimmedEmail || !password) {
+      throw new Error('Please enter both email and password.');
+    }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      throw new Error('Please enter a valid email address.');
+    }
+    if (password.length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+
+    const nextUser = {
+      name: trimmedEmail.split('@')[0],
+      email: trimmedEmail,
+    };
+    setUser(nextUser);
+
+    if (remember) {
+      await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(nextUser));
+    } else {
+      await AsyncStorage.removeItem(STORAGE_KEYS.USER);
+    }
+    return nextUser;
+  };
+
+  const register = async (name, email, password) => {
+    const trimmedName = (name || '').trim();
+    const trimmedEmail = (email || '').trim().toLowerCase();
+
+    if (!trimmedName || !trimmedEmail || !password) {
+      throw new Error('Please fill in all required fields.');
+    }
+    if (!EMAIL_REGEX.test(trimmedEmail)) {
+      throw new Error('Please enter a valid email address.');
+    }
+    if (password.length < 6) {
+      throw new Error('Password must be at least 6 characters.');
+    }
+
+    const nextUser = { name: trimmedName, email: trimmedEmail };
+    setUser(nextUser);
+    await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(nextUser));
+    return nextUser;
+  };
+
+  const completeOnboarding = () => {
+    setHasOnboarded(true);
+  };
+
+  const toggleDarkMode = async (value) => {
+    const next = typeof value === 'boolean' ? value : !isDarkMode;
+    setIsDarkMode(next);
+    await AsyncStorage.setItem(STORAGE_KEYS.DARK_MODE, String(next));
+  };
+
+  const logout = async () => {
+    setUser(null);
+    await AsyncStorage.removeItem(STORAGE_KEYS.USER);
+  };
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        loading,
+        hasOnboarded,
+        isDarkMode,
+        login,
+        register,
+        logout,
+        completeOnboarding,
+        toggleDarkMode,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
 }
-export const useAuth=()=>useContext(AuthContext);
+
+export const useAuth = () => useContext(AuthContext);

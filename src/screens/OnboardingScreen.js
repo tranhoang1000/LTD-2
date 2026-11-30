@@ -8,6 +8,7 @@ import {
   Image,
   StatusBar,
 } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { appColors } from '../constants/appColors';
 import { Text, Space } from '../components';
 
@@ -18,23 +19,23 @@ const onboardingData = [
     id: '1',
     title: 'Explore Upcoming and\nNearby Events',
     description:
-      'In publishing and graphic design, Lorem ipsum is a placeholder text commonly used to demonstrate the visual.',
+      'Discover concerts, tech conferences, sports races, and creative workshops happening right around you.',
     image: require('../../img/onboarding1.png'),
     illustrationType: 'image',
   },
   {
     id: '2',
-    title: 'Web Almost Event To\nLook Up More Events',
+    title: 'Save Favorites and\nManage Your Schedule',
     description:
-      'In publishing and graphic design, Lorem ipsum is a placeholder text commonly used to demonstrate the visual.',
+      'Bookmark events you love and keep all your confirmed tickets organized in one place.',
     image: require('../../img/onboarding2.png'),
     illustrationType: 'calendar',
   },
   {
     id: '3',
-    title: 'To Look Up More Events\nor Activities Nearby By Map',
+    title: 'Book Tickets Fast\nAnywhere You Go',
     description:
-      'In publishing and graphic design, Lorem ipsum is a placeholder text commonly used to demonstrate the visual.',
+      'Search by city or category and reserve your spot in seconds without missing out.',
     image: require('../../img/onboarding3.png'),
     illustrationType: 'location',
   },
@@ -43,6 +44,7 @@ const onboardingData = [
 export const OnboardingScreen = ({ onFinish }) => {
   const [currentIndex, setCurrentIndex] = useState(0);
   const flatListRef = useRef(null);
+  const insets = useSafeAreaInsets();
 
   const handleScroll = (event) => {
     const scrollPosition = event.nativeEvent.contentOffset.x;
@@ -170,10 +172,15 @@ export const OnboardingScreen = ({ onFinish }) => {
         showsHorizontalScrollIndicator={false}
         onMomentumScrollEnd={handleScroll}
         keyExtractor={(item) => item.id}
+        getItemLayout={(_, index) => ({
+          length: width,
+          offset: width * index,
+          index,
+        })}
       />
 
       {/* Floating Bottom Control Bar */}
-      <View style={styles.bottomControls}>
+      <View style={[styles.bottomControls, { bottom: Math.max(24, insets.bottom + 12) }]}>
         {/* Skip Button */}
         <TouchableOpacity onPress={handleSkip} style={styles.skipBtn}>
           <Text text="Skip" size={16} weight="500" color="rgba(255,255,255,0.7)" />

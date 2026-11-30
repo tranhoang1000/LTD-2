@@ -16,7 +16,7 @@ export default function EventCard({ event, onPress }) {
 			<View style={styles.content}>
 				<View style={styles.topline}>
 					<Text style={styles.category}>{event.category}</Text>
-					<Text style={styles.price}>{event.price ? `${event.price.toLocaleString('vi-VN')} đ` : 'Miễn phí'}</Text>
+					<Text style={styles.price}>{event.price ? `${event.price.toLocaleString('vi-VN')} đ` : 'Free'}</Text>
 				</View>
 				<Text style={styles.title} numberOfLines={1}>{event.title}</Text>
 				<Text style={styles.meta}>◷  {event.date}  ·  {event.time}</Text>

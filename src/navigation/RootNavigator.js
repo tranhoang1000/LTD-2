@@ -1,3 +1,42 @@
-import React,{useEffect,useState} from 'react';import {NavigationContainer} from '@react-navigation/native';import {createNativeStackNavigator} from '@react-navigation/native-stack';import AsyncStorage from '@react-native-async-storage/async-storage';import {useAuth} from '../context/AuthContext';import AuthNavigator from './AuthNavigator';import AppNavigator from './AppNavigator';import EventDetailScreen from '../screens/EventDetailScreen';import SplashScreen from '../screens/SplashScreen';import OnboardingScreen from '../screens/OnboardingScreen';
-const Stack=createNativeStackNavigator();
-export default function RootNavigator(){const {user,loading}=useAuth();const [ready,setReady]=useState(false);const [needsOnboarding,setNeedsOnboarding]=useState(false);useEffect(()=>{AsyncStorage.getItem('eventhub_onboarding_complete').then(value=>setNeedsOnboarding(value!=='true')).finally(()=>setReady(true))},[]);if(loading||!ready)return null;return <NavigationContainer><Stack.Navigator screenOptions={{headerShown:false}}>{needsOnboarding?<><Stack.Screen name="Splash" component={SplashScreen} initialParams={{next:'Onboarding'}}/><Stack.Screen name="Onboarding" component={OnboardingScreen}/><Stack.Screen name="Auth" component={AuthNavigator}/></>:!user?<Stack.Screen name="Auth" component={AuthNavigator}/>:<><Stack.Screen name="Main" component={AppNavigator}/><Stack.Screen name="EventDetail" component={EventDetailScreen}/></>}</Stack.Navigator></NavigationContainer>}
+import React from 'react';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { useAuth } from '../context/AuthContext';
+import AuthNavigator from './AuthNavigator';
+import AppNavigator from './AppNavigator';
+import EventDetailScreen from '../screens/EventDetailScreen';
+import MenuScreen from '../screens/MenuScreen';
+import SplashScreen from '../screens/SplashScreen';
+import OnboardingScreen from '../screens/OnboardingScreen';
+
+const Stack = createNativeStackNavigator();
+
+export default function RootNavigator() {
+  const { user, loading, hasOnboarded, completeOnboarding } = useAuth();
+
+  if (loading) {
+    return <SplashScreen />;
+  }
+
+  return (
+    <NavigationContainer>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        {!hasOnboarded ? (
+          <Stack.Screen name="Onboarding">
+            {(props) => (
+              <OnboardingScreen {...props} onFinish={completeOnboarding} />
+            )}
+          </Stack.Screen>
+        ) : !user ? (
+          <Stack.Screen name="Auth" component={AuthNavigator} />
+        ) : (
+          <>
+            <Stack.Screen name="Main" component={AppNavigator} />
+            <Stack.Screen name="EventDetail" component={EventDetailScreen} />
+            <Stack.Screen name="Menu" component={MenuScreen} />
+          </>
+        )}
+      </Stack.Navigator>
+    </NavigationContainer>
+  );
+}

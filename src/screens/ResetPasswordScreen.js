@@ -1,26 +1,51 @@
 import React, { useState } from 'react';
 import {
+  View,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   StatusBar,
   Image,
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { appColors } from '../constants/appColors';
 import { Text, Space, Button, Input } from '../components';
 
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 export const ResetPasswordScreen = ({
+  navigation,
   onNavigateBack,
   onSubmitSuccess,
 }) => {
   const [email, setEmail] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+
+  const goBack = () => {
+    if (onNavigateBack) {
+      onNavigateBack();
+    } else {
+      navigation?.goBack();
+    }
+  };
 
   const handleSend = () => {
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !EMAIL_REGEX.test(trimmedEmail)) {
+      setErrorMessage('Please enter a valid email address.');
+      return;
+    }
+
+    setErrorMessage('');
     if (onSubmitSuccess) {
-      onSubmitSuccess(email || 'abc@gmail.com');
+      onSubmitSuccess(trimmedEmail);
+    } else {
+      navigation?.navigate('Verification', {
+        email: trimmedEmail,
+        mode: 'reset',
+      });
     }
   };
 
@@ -38,7 +63,7 @@ export const ResetPasswordScreen = ({
         >
           {/* Back Button */}
           <TouchableOpacity
-            onPress={onNavigateBack}
+            onPress={goBack}
             style={styles.backBtn}
             activeOpacity={0.7}
           >
@@ -65,7 +90,10 @@ export const ResetPasswordScreen = ({
           {/* Email Input */}
           <Input
             value={email}
-            onChangeText={setEmail}
+            onChangeText={(text) => {
+              setEmail(text);
+              if (errorMessage) setErrorMessage('');
+            }}
             placeholder="abc@email.com"
             type="email-address"
             allowClear
@@ -77,6 +105,12 @@ export const ResetPasswordScreen = ({
               />
             }
           />
+
+          {errorMessage ? (
+            <View style={styles.errorBanner}>
+              <Text text={errorMessage} size={13} color={appColors.danger} weight="500" />
+            </View>
+          ) : null}
 
           <Space height={36} />
 
@@ -110,6 +144,13 @@ const styles = StyleSheet.create({
   },
   descText: {
     lineHeight: 23,
+  },
+  errorBanner: {
+    marginTop: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderRadius: 10,
+    backgroundColor: '#FFF0EF',
   },
   inputIcon: {
     width: 20,

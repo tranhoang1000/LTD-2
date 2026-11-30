@@ -4,23 +4,33 @@ import {
   StyleSheet,
   TouchableOpacity,
   TextInput,
-  SafeAreaView,
   StatusBar,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { appColors } from '../constants/appColors';
 import { Text, Space, Button } from '../components';
+import { useAuth } from '../context/AuthContext';
 
 export const VerificationScreen = ({
-  email = 'abc@gmail.com',
+  navigation,
+  route,
+  email: propEmail = 'abc@gmail.com',
   onNavigateBack,
   onVerifySuccess,
 }) => {
+  const { register } = useAuth();
+  const params = route?.params || {};
+  const email = params.email || propEmail;
+  const mode = params.mode || 'signup';
+
   const [code, setCode] = useState(['', '', '', '']);
   const [timer, setTimer] = useState(20);
   const [focusedIndex, setFocusedIndex] = useState(0);
+  const [submitting, setSubmitting] = useState(false);
   const inputRefs = [useRef(null), useRef(null), useRef(null), useRef(null)];
 
   useEffect(() => {
@@ -47,8 +57,8 @@ export const VerificationScreen = ({
     const cleanText = text.replace(/[^0-9]/g, '');
     const newCode = [...code];
 
-    // Hỗ trợ trường hợp paste cả mã OTP 4 số
-    if (cleanText.length > 1) {
+    // Support pasting full 4-digit OTP code
+    if (cleanText.length >= 3 || (cleanText.length === 2 && !code[index])) {
       const chars = cleanText.split('').slice(0, 4);
       chars.forEach((char, i) => {
         if (index + i < 4) {
@@ -62,11 +72,12 @@ export const VerificationScreen = ({
       return;
     }
 
-    newCode[index] = cleanText;
+    const singleDigit = cleanText.slice(-1);
+    newCode[index] = singleDigit;
     setCode(newCode);
 
-    // Tự động nhảy qua ô tiếp theo khi nhập số
-    if (cleanText && index < 3) {
+    // Auto-advance to next input box
+    if (singleDigit && index < 3) {
       inputRefs[index + 1]?.current?.focus();
       setFocusedIndex(index + 1);
     }
@@ -93,10 +104,38 @@ export const VerificationScreen = ({
     }
   };
 
-  const handleContinue = () => {
+  const goBack = () => {
+    if (onNavigateBack) {
+      onNavigateBack();
+    } else {
+      navigation?.goBack();
+    }
+  };
+
+  const handleContinue = async () => {
     const fullCode = code.join('');
+    if (fullCode.length < 4) return;
+
     if (onVerifySuccess) {
       onVerifySuccess(fullCode);
+      return;
+    }
+
+    if (mode === 'signup' && params.fullName && params.password) {
+      setSubmitting(true);
+      try {
+        await register(params.fullName, email, params.password);
+      } catch (error) {
+        Alert.alert('Verification error', error.message);
+      } finally {
+        setSubmitting(false);
+      }
+    } else {
+      Alert.alert(
+        'Verified',
+        'Password reset code verified. Please sign in with your account.',
+        [{ text: 'OK', onPress: () => navigation?.navigate('Login') }]
+      );
     }
   };
 
@@ -128,7 +167,7 @@ export const VerificationScreen = ({
         >
           {/* Back Button */}
           <TouchableOpacity
-            onPress={onNavigateBack}
+            onPress={goBack}
             style={styles.backBtn}
             activeOpacity={0.7}
           >
@@ -176,7 +215,6 @@ export const VerificationScreen = ({
                     ref={inputRefs[index]}
                     style={styles.otpInput}
                     keyboardType="number-pad"
-                    maxLength={1}
                     value={digit}
                     placeholder="-"
                     placeholderTextColor={appColors.gray2 || '#DADADA'}
@@ -197,6 +235,7 @@ export const VerificationScreen = ({
           {/* Continue Button */}
           <Button
             text="CONTINUE"
+            loading={submitting}
             onPress={handleContinue}
             disabled={!isFilledAll}
             style={!isFilledAll ? styles.btnDisabled : undefined}

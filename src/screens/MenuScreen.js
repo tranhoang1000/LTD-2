@@ -1,16 +1,17 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   View,
   StyleSheet,
   TouchableOpacity,
   ScrollView,
-  SafeAreaView,
   StatusBar,
   Switch,
-  Image,
+  Alert,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { appColors } from '../constants/appColors';
 import { Text, Space } from '../components';
+import { useAuth } from '../context/AuthContext';
 
 // ─── SVG-like vector icons as inline components ─────────────────────────────
 
@@ -286,24 +287,57 @@ const MenuItem = ({ icon, label, onPress, showArrow = true, rightContent }) => (
 
 // ─── Main Screen ─────────────────────────────────────────────────────────────
 
-export const MenuScreen = ({ onNavigateBack, onNavigateTo }) => {
-  const [isDarkMode, setIsDarkMode] = useState(false);
+export const MenuScreen = ({ navigation, onNavigateBack, onNavigateTo }) => {
+  const { user, logout, isDarkMode, toggleDarkMode } = useAuth();
+
+  const handleBack = () => {
+    if (onNavigateBack) onNavigateBack();
+    else navigation?.goBack();
+  };
+
+  const handleNavigate = (target) => {
+    if (onNavigateTo) {
+      onNavigateTo(target);
+      return;
+    }
+
+    switch (target) {
+      case 'profile':
+        navigation?.navigate('Main', { screen: 'Profile' });
+        break;
+      case 'bookmarks':
+        navigation?.navigate('Main', { screen: 'Favorites' });
+        break;
+      case 'calendar':
+        navigation?.navigate('Main', { screen: 'Tickets' });
+        break;
+      case 'logout':
+        Alert.alert('Logout', 'Are you sure you want to log out?', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Logout', style: 'destructive', onPress: logout },
+        ]);
+        break;
+      default:
+        Alert.alert('Coming soon', 'This section is under development.');
+        break;
+    }
+  };
 
   return (
     <View style={styles.container}>
       <StatusBar barStyle="dark-content" backgroundColor={appColors.white} />
 
       {/* Header */}
-      <SafeAreaView style={styles.safeHeader}>
+      <SafeAreaView style={styles.safeHeader} edges={['top']}>
         <View style={styles.header}>
           <TouchableOpacity
-            onPress={onNavigateBack}
+            onPress={handleBack}
             style={styles.backBtn}
             activeOpacity={0.7}
           >
             <Text text="‹" size={28} color={appColors.text} style={{ marginTop: -4 }} />
           </TouchableOpacity>
-          <Text text="Profile" size={18} weight="700" color={appColors.text} />
+          <Text text="Menu" size={18} weight="700" color={appColors.text} />
           <View style={{ width: 40 }} />
         </View>
       </SafeAreaView>
@@ -316,13 +350,21 @@ export const MenuScreen = ({ onNavigateBack, onNavigateTo }) => {
         <View style={styles.profileSection}>
           <View style={styles.avatarWrapper}>
             <AvatarPlaceholder size={80} />
-            {/* Online badge */}
             <View style={styles.onlineBadge} />
           </View>
           <Space height={12} />
-          <Text text="Andrew Ainsley" size={20} weight="700" color={appColors.text} />
+          <Text
+            text={user?.name || 'Event Explorer'}
+            size={20}
+            weight="700"
+            color={appColors.text}
+          />
           <Space height={4} />
-          <Text text="andrew_ainsley@yourdomain.com" size={13} color={appColors.textSecondary} />
+          <Text
+            text={user?.email || 'guest@eventhub.app'}
+            size={13}
+            color={appColors.textSecondary}
+          />
         </View>
 
         {/* Divider */}
@@ -333,27 +375,27 @@ export const MenuScreen = ({ onNavigateBack, onNavigateTo }) => {
           <MenuItem
             icon={<IconProfile color={appColors.primary} size={22} />}
             label="My Profile"
-            onPress={() => onNavigateTo && onNavigateTo('profile')}
+            onPress={() => handleNavigate('profile')}
           />
           <MenuItem
             icon={<IconMessage color={appColors.primary} size={22} />}
             label="Message"
-            onPress={() => onNavigateTo && onNavigateTo('message')}
+            onPress={() => handleNavigate('message')}
           />
           <MenuItem
             icon={<IconBookmark color={appColors.primary} size={22} />}
             label="Bookmarks"
-            onPress={() => onNavigateTo && onNavigateTo('bookmarks')}
+            onPress={() => handleNavigate('bookmarks')}
           />
           <MenuItem
             icon={<IconCalendar color={appColors.primary} size={22} />}
-            label="Calender"
-            onPress={() => onNavigateTo && onNavigateTo('calender')}
+            label="Calendar"
+            onPress={() => handleNavigate('calendar')}
           />
           <MenuItem
             icon={<IconMail color={appColors.primary} size={22} />}
             label="Contact Us"
-            onPress={() => onNavigateTo && onNavigateTo('contact')}
+            onPress={() => handleNavigate('contact')}
           />
         </View>
 
@@ -365,12 +407,12 @@ export const MenuScreen = ({ onNavigateBack, onNavigateTo }) => {
           <MenuItem
             icon={<IconSettings color={appColors.primary} size={22} />}
             label="Settings"
-            onPress={() => onNavigateTo && onNavigateTo('settings')}
+            onPress={() => handleNavigate('settings')}
           />
           <MenuItem
             icon={<IconHelp color={appColors.primary} size={22} />}
             label="Help Center"
-            onPress={() => onNavigateTo && onNavigateTo('help')}
+            onPress={() => handleNavigate('help')}
           />
           <MenuItem
             icon={<IconMoon color={appColors.primary} size={22} />}
@@ -379,7 +421,7 @@ export const MenuScreen = ({ onNavigateBack, onNavigateTo }) => {
             rightContent={
               <Switch
                 value={isDarkMode}
-                onValueChange={setIsDarkMode}
+                onValueChange={toggleDarkMode}
                 trackColor={{ false: '#E4DFDF', true: appColors.primary }}
                 thumbColor={appColors.white}
                 ios_backgroundColor="#E4DFDF"
@@ -394,7 +436,7 @@ export const MenuScreen = ({ onNavigateBack, onNavigateTo }) => {
         <TouchableOpacity
           style={styles.logoutBtn}
           activeOpacity={0.8}
-          onPress={() => onNavigateTo && onNavigateTo('logout')}
+          onPress={() => handleNavigate('logout')}
         >
           <View style={styles.logoutIconWrap}>
             <IconLogout color={appColors.danger} size={20} />

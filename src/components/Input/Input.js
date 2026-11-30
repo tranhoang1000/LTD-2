@@ -16,6 +16,7 @@ export const Input = ({
   isPassword = false,
   allowClear = false,
   type,
+  autoCapitalize = 'none',
   prefix,
   suffix,
   placeholderTextColor = appColors.textSecondary,
@@ -35,7 +36,7 @@ export const Input = ({
         placeholderTextColor={placeholderTextColor}
         secureTextEntry={isShowPassword}
         keyboardType={type || 'default'}
-        autoCapitalize="none"
+        autoCapitalize={autoCapitalize}
       />
       {suffix ? suffix : null}
       {isPassword ? (
