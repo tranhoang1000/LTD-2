@@ -5,6 +5,7 @@ const AuthContext = createContext();
 
 const STORAGE_KEYS = {
   USER: 'eventhub_user',
+  REMEMBER: 'eventhub_remember_me',
   DARK_MODE: 'eventhub_dark_mode',
 };
 
@@ -22,14 +23,15 @@ export function AuthProvider({ children }) {
 
     const loadSession = async () => {
       try {
-        const [[, rawUser], [, darkMode]] = await AsyncStorage.multiGet([
+        const [[, rawUser], [, remembered], [, darkMode]] = await AsyncStorage.multiGet([
           STORAGE_KEYS.USER,
+          STORAGE_KEYS.REMEMBER,
           STORAGE_KEYS.DARK_MODE,
         ]);
 
         if (!active) return;
 
-        if (rawUser) {
+        if (rawUser && remembered === 'true') {
           try {
             setUser(JSON.parse(rawUser));
           } catch {
@@ -49,7 +51,7 @@ export function AuthProvider({ children }) {
     };
   }, []);
 
-  const login = async (email, password, remember = true) => {
+  const login = async (email, password, remember = false) => {
     const trimmedEmail = (email || '').trim().toLowerCase();
     if (!trimmedEmail || !password) {
       throw new Error('Please enter both email and password.');
@@ -68,9 +70,12 @@ export function AuthProvider({ children }) {
     setUser(nextUser);
 
     if (remember) {
-      await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(nextUser));
+      await AsyncStorage.multiSet([
+        [STORAGE_KEYS.USER, JSON.stringify(nextUser)],
+        [STORAGE_KEYS.REMEMBER, 'true'],
+      ]);
     } else {
-      await AsyncStorage.removeItem(STORAGE_KEYS.USER);
+      await AsyncStorage.multiRemove([STORAGE_KEYS.USER, STORAGE_KEYS.REMEMBER]);
     }
     return nextUser;
   };
@@ -91,7 +96,7 @@ export function AuthProvider({ children }) {
 
     const nextUser = { name: trimmedName, email: trimmedEmail };
     setUser(nextUser);
-    await AsyncStorage.setItem(STORAGE_KEYS.USER, JSON.stringify(nextUser));
+    await AsyncStorage.multiRemove([STORAGE_KEYS.USER, STORAGE_KEYS.REMEMBER]);
     return nextUser;
   };
 
@@ -118,7 +123,7 @@ export function AuthProvider({ children }) {
 
   const logout = async () => {
     setUser(null);
-    await AsyncStorage.removeItem(STORAGE_KEYS.USER);
+    await AsyncStorage.multiRemove([STORAGE_KEYS.USER, STORAGE_KEYS.REMEMBER]);
   };
 
   return (
