@@ -59,7 +59,6 @@ export default function HomeScreen({ navigation }) {
     setDrawerOpen,
     setFilterVisible,
     unreadNotifications,
-    setUnreadNotifications,
   } = useApp();
   const [selectedCategory, setSelectedCategory] = useState(null);
   const [notifVisible, setNotifVisible] = useState(false);
@@ -104,10 +103,7 @@ export default function HomeScreen({ navigation }) {
               </TouchableOpacity>
 
               <TouchableOpacity
-                onPress={() => {
-                  setUnreadNotifications(false);
-                  setNotifVisible(true);
-                }}
+                onPress={() => setNotifVisible(true)}
                 style={styles.bellBtn}
               >
                 <Ionicons name="notifications-outline" size={20} color={COLORS.white} />
@@ -213,6 +209,7 @@ export default function HomeScreen({ navigation }) {
                 >
                   <View style={styles.cardImageWrap}>
                     <EventImage
+                      source={item.cardImage}
                       artworkKey={item.artworkKey}
                       fallbackColor={item.fallbackColor}
                       style={styles.cardImage}
@@ -292,6 +289,7 @@ export default function HomeScreen({ navigation }) {
                 style={styles.nearbyCard}
               >
                 <EventImage
+                  source={item.cardImage}
                   artworkKey={item.artworkKey}
                   fallbackColor={item.fallbackColor}
                   style={styles.nearbyThumb}

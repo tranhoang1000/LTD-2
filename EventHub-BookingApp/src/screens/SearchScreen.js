@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   View,
   Text,
@@ -18,15 +18,24 @@ export default function SearchScreen({ navigation }) {
   const { filteredEvents, setFilterVisible } = useApp();
   const [query, setQuery] = useState('');
 
-  const results = filteredEvents.filter((ev) => {
-    if (!query.trim()) return true;
-    const q = query.toLowerCase();
-    return (
-      ev.title.toLowerCase().includes(q) ||
-      ev.address.toLowerCase().includes(q) ||
-      ev.category.toLowerCase().includes(q)
-    );
-  });
+  const figmaSearchOrder = ['3', '2', '4', '5', '7'];
+  const results = useMemo(() => {
+    const base = filteredEvents.filter((ev) => {
+      if (!query.trim()) return true;
+      const q = query.toLowerCase();
+      return (
+        ev.title.toLowerCase().includes(q) ||
+        ev.address.toLowerCase().includes(q) ||
+        ev.category.toLowerCase().includes(q)
+      );
+    });
+    if (query.trim()) return base;
+    const ordered = figmaSearchOrder
+      .map((id) => base.find((e) => e.id === id))
+      .filter(Boolean);
+    const rest = base.filter((e) => !figmaSearchOrder.includes(e.id));
+    return [...ordered, ...rest];
+  }, [filteredEvents, query]);
 
   return (
     <ScreenBackground>
@@ -82,6 +91,7 @@ export default function SearchScreen({ navigation }) {
               style={styles.card}
             >
               <EventImage
+                source={item.cardImage}
                 artworkKey={item.artworkKey}
                 fallbackColor={item.fallbackColor}
                 style={styles.thumb}

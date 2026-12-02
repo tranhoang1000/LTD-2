@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { View, Image, StyleSheet } from 'react-native';
 import EventArtwork from './EventArtwork';
 
@@ -8,12 +8,19 @@ export default function EventImage({
   fallbackColor = '#5669FF',
   style,
 }) {
+  const [failed, setFailed] = useState(false);
+
   return (
     <View style={[styles.wrapper, { backgroundColor: fallbackColor }, style]}>
-      {source ? (
-        <Image source={source} style={StyleSheet.absoluteFillObject} resizeMode="cover" />
+      {source && !failed ? (
+        <Image
+          source={source}
+          style={styles.fullSize}
+          resizeMode="cover"
+          onError={() => setFailed(true)}
+        />
       ) : (
-        <EventArtwork artworkKey={artworkKey} style={StyleSheet.absoluteFillObject} />
+        <EventArtwork artworkKey={artworkKey} style={styles.fullSize} />
       )}
     </View>
   );
@@ -22,5 +29,10 @@ export default function EventImage({
 const styles = StyleSheet.create({
   wrapper: {
     overflow: 'hidden',
+    position: 'relative',
+  },
+  fullSize: {
+    width: '100%',
+    height: '100%',
   },
 });

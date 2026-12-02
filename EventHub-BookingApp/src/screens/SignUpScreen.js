@@ -18,18 +18,29 @@ import { COLORS } from '../constants/theme';
 import { useApp } from '../context/AppContext';
 
 export default function SignUpScreen({ navigation }) {
-  const { setUser } = useApp();
+  const { setUser, showToast } = useApp();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [error, setError] = useState('');
 
   const handleSignUp = () => {
+    if (email.trim() && !email.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (password && confirmPassword && password !== confirmPassword) {
+      setError('Passwords do not match.');
+      return;
+    }
+    setError('');
     setUser((prev) => ({
       ...prev,
       name: fullName.trim() || prev.name,
       email: email.trim() || prev.email,
     }));
+    showToast('Verification code sent!', 'mail');
     navigation.navigate('Verification');
   };
 
@@ -54,6 +65,8 @@ export default function SignUpScreen({ navigation }) {
             </TouchableOpacity>
 
             <Text style={styles.heading}>Sign up</Text>
+
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
             <AuthInput
               icon="person-outline"
@@ -139,6 +152,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.title,
     marginBottom: 20,
+  },
+  errorText: {
+    color: COLORS.red,
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 12,
   },
   inputSpacing: {
     marginBottom: 18,

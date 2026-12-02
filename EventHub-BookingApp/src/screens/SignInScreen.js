@@ -19,15 +19,26 @@ import { COLORS } from '../constants/theme';
 import { useApp } from '../context/AppContext';
 
 export default function SignInScreen({ navigation }) {
-  const { setUser } = useApp();
+  const { setUser, showToast } = useApp();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [rememberMe, setRememberMe] = useState(true);
+  const [error, setError] = useState('');
 
   const handleSignIn = () => {
+    if (email.trim() && !email.includes('@')) {
+      setError('Please enter a valid email address.');
+      return;
+    }
+    if (password.length > 0 && password.length < 4) {
+      setError('Password must be at least 4 characters.');
+      return;
+    }
+    setError('');
     if (email.trim()) {
       setUser((prev) => ({ ...prev, email: email.trim() }));
     }
+    showToast('Welcome back to EventHub!', 'sparkles');
     navigation.replace('MainApp');
   };
 
@@ -49,12 +60,17 @@ export default function SignInScreen({ navigation }) {
 
             <Text style={styles.heading}>Sign in</Text>
 
+            {error ? <Text style={styles.errorBanner}>{error}</Text> : null}
+
             <AuthInput
               icon="mail-outline"
               placeholder="abc@email.com"
               keyboardType="email-address"
               value={email}
-              onChangeText={setEmail}
+              onChangeText={(t) => {
+                setEmail(t);
+                setError('');
+              }}
               style={styles.inputSpacing}
             />
 
@@ -63,7 +79,10 @@ export default function SignInScreen({ navigation }) {
               placeholder="Your password"
               secureTextEntry
               value={password}
-              onChangeText={setPassword}
+              onChangeText={(t) => {
+                setPassword(t);
+                setError('');
+              }}
               style={styles.inputSpacing}
             />
 
@@ -121,6 +140,12 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.title,
     marginBottom: 20,
+  },
+  errorBanner: {
+    color: COLORS.red,
+    fontSize: 13,
+    fontWeight: '600',
+    marginBottom: 12,
   },
   inputSpacing: {
     marginBottom: 18,

@@ -3,23 +3,34 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationContainer } from '@react-navigation/native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { AppProvider } from './src/context/AppContext';
+import { AppProvider, useApp } from './src/context/AppContext';
 import RootNavigator from './src/navigation/RootNavigator';
 import MenuDrawer from './src/screens/MenuDrawer';
 import FilterModal from './src/screens/FilterModal';
+import CreateEventModal from './src/components/CreateEventModal';
+import ToastBanner from './src/components/ToastBanner';
+
+function AppShell() {
+  const navigationRef = useRef(null);
+  const { toast } = useApp();
+
+  return (
+    <NavigationContainer ref={navigationRef}>
+      <StatusBar style="auto" />
+      <RootNavigator />
+      <MenuDrawer navigationRef={navigationRef} />
+      <FilterModal />
+      <CreateEventModal />
+      <ToastBanner toast={toast} />
+    </NavigationContainer>
+  );
+}
 
 export default function App() {
-  const navigationRef = useRef(null);
-
   const appTree = (
     <SafeAreaProvider>
       <AppProvider>
-        <NavigationContainer ref={navigationRef}>
-          <StatusBar style="auto" />
-          <RootNavigator />
-          <MenuDrawer navigationRef={navigationRef} />
-          <FilterModal />
-        </NavigationContainer>
+        <AppShell />
       </AppProvider>
     </SafeAreaProvider>
   );

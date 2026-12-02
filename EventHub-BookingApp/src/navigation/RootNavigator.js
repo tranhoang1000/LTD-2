@@ -10,6 +10,7 @@ import MainTabs from './MainTabs';
 import EventDetailsScreen from '../screens/EventDetailsScreen';
 import SearchScreen from '../screens/SearchScreen';
 import SeeAllEventsScreen from '../screens/SeeAllEventsScreen';
+import CalendarScreen from '../screens/CalendarScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -29,6 +30,7 @@ export default function RootNavigator() {
       <Stack.Screen name="EventDetails" component={EventDetailsScreen} />
       <Stack.Screen name="Search" component={SearchScreen} />
       <Stack.Screen name="SeeAllEvents" component={SeeAllEventsScreen} />
+      <Stack.Screen name="Calendar" component={CalendarScreen} />
     </Stack.Navigator>
   );
 }

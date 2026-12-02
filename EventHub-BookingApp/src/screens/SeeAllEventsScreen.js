@@ -17,9 +17,16 @@ export default function SeeAllEventsScreen({ route, navigation }) {
   const bookmarkedOnly = route?.params?.bookmarkedOnly;
   const { filteredEvents, bookmarks, setFilterVisible } = useApp();
 
-  const data = bookmarkedOnly
+  const figmaOrder = ['2', '3', '4', '5', '6', '7'];
+  const raw = bookmarkedOnly
     ? filteredEvents.filter((e) => bookmarks.includes(e.id))
     : filteredEvents;
+  const data = bookmarkedOnly
+    ? raw
+    : [
+        ...figmaOrder.map((id) => raw.find((e) => e.id === id)).filter(Boolean),
+        ...raw.filter((e) => !figmaOrder.includes(e.id)),
+      ];
 
   return (
     <ScreenBackground>
@@ -64,6 +71,7 @@ export default function SeeAllEventsScreen({ route, navigation }) {
               style={styles.card}
             >
               <EventImage
+                source={item.cardImage}
                 artworkKey={item.artworkKey}
                 fallbackColor={item.fallbackColor}
                 style={styles.thumb}

@@ -5,6 +5,7 @@ import {
   ScrollView,
   TouchableOpacity,
   Image,
+  TextInput,
   StyleSheet,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -15,19 +16,49 @@ import { useApp } from '../context/AppContext';
 import EventImage from '../components/EventImage';
 import AvatarStack from '../components/AvatarStack';
 import PrimaryButton from '../components/PrimaryButton';
-import { InviteFriendsModal, TicketCheckoutModal } from '../components/DemoModals';
+import {
+  InviteFriendsModal,
+  OrganizerModal,
+  TicketCheckoutModal,
+} from '../components/DemoModals';
 
 export default function EventDetailsScreen({ route, navigation }) {
-  const { event } = route.params;
-  const { bookmarks, toggleBookmark, followedOrganizers, toggleFollow, bookTicket, bookedIds } =
-    useApp();
+  const paramEvent = route.params.event;
+  const {
+    events,
+    bookmarks,
+    toggleBookmark,
+    followedOrganizers,
+    toggleFollow,
+    tickets,
+    addReview,
+    showToast,
+  } = useApp();
+
+  const event = events.find((e) => e.id === paramEvent.id) || paramEvent;
   const [expanded, setExpanded] = useState(false);
   const [ticketModalVisible, setTicketModalVisible] = useState(false);
   const [inviteModalVisible, setInviteModalVisible] = useState(false);
+  const [organizerVisible, setOrganizerVisible] = useState(false);
+  const [reviewText, setReviewText] = useState('');
+  const [reviewRating, setReviewRating] = useState(5);
 
   const isSaved = bookmarks.includes(event.id);
   const isFollowing = followedOrganizers.includes(event.organizer.name);
-  const isBooked = bookedIds.includes(event.id);
+  const existingTicket = tickets.find(
+    (t) => t.eventId === event.id && t.status !== 'cancelled'
+  );
+  const isBooked = !!existingTicket;
+
+  const capacity = event.capacity || 200;
+  const ticketsLeft = Math.max(1, (event.ticketsLeft || 40) - (isBooked ? existingTicket.quantity : 0));
+  const soldRatio = Math.min(0.95, Math.max(0.15, (capacity - ticketsLeft) / capacity));
+
+  const handleSubmitReview = () => {
+    if (!reviewText.trim()) return;
+    addReview(event.id, { rating: reviewRating, text: reviewText.trim() });
+    setReviewText('');
+  };
 
   return (
     <View style={styles.root}>
@@ -38,7 +69,7 @@ export default function EventDetailsScreen({ route, navigation }) {
         {/* Top Hero Image */}
         <View style={styles.heroWrap}>
           <EventImage
-            source={event.heroImage}
+            source={event.heroImage || event.cardImage}
             artworkKey={event.artworkKey === 'band_hands' ? 'concert_hero' : event.artworkKey}
             fallbackColor={event.fallbackColor}
             style={styles.heroImage}
@@ -69,7 +100,11 @@ export default function EventDetailsScreen({ route, navigation }) {
 
         {/* Overlapping Going + Invite Pill */}
         <View style={styles.invitePill}>
-          <AvatarStack count={event.goingCount} size={32} textColor="#3F38DD" />
+          <AvatarStack
+            count={(event.goingCount || 20) + (isBooked ? existingTicket.quantity : 0)}
+            size={32}
+            textColor="#3F38DD"
+          />
           <TouchableOpacity
             activeOpacity={0.85}
             onPress={() => setInviteModalVisible(true)}
@@ -105,7 +140,11 @@ export default function EventDetailsScreen({ route, navigation }) {
           </View>
 
           {/* Organizer Row */}
-          <View style={styles.organizerRow}>
+          <TouchableOpacity
+            activeOpacity={0.85}
+            onPress={() => setOrganizerVisible(true)}
+            style={styles.organizerRow}
+          >
             <Image source={event.organizer.avatar} style={styles.orgAvatar} />
             <View style={styles.orgInfo}>
               <Text style={styles.orgName}>{event.organizer.name}</Text>
@@ -120,7 +159,7 @@ export default function EventDetailsScreen({ route, navigation }) {
                 {isFollowing ? 'Following' : 'Follow'}
               </Text>
             </TouchableOpacity>
-          </View>
+          </TouchableOpacity>
 
           {/* About Event */}
           <Text style={styles.aboutHeading}>About Event</Text>
@@ -132,6 +171,50 @@ export default function EventDetailsScreen({ route, navigation }) {
               {expanded ? 'Show Less' : 'Read More...'}
             </Text>
           </TouchableOpacity>
+
+          {/* Reviews & Live Comment Input */}
+          <Text style={[styles.aboutHeading, { marginTop: 24 }]}>
+            Reviews ({(event.reviews || []).length})
+          </Text>
+
+          <View style={styles.reviewBox}>
+            <View style={styles.starsSelectRow}>
+              {[1, 2, 3, 4, 5].map((star) => (
+                <TouchableOpacity key={star} onPress={() => setReviewRating(star)}>
+                  <Ionicons
+                    name={star <= reviewRating ? 'star' : 'star-outline'}
+                    size={18}
+                    color="#FFB703"
+                  />
+                </TouchableOpacity>
+              ))}
+            </View>
+            <View style={styles.reviewInputRow}>
+              <TextInput
+                style={styles.reviewInput}
+                placeholder="Write a review for this event..."
+                placeholderTextColor="#9D9898"
+                value={reviewText}
+                onChangeText={setReviewText}
+              />
+              <TouchableOpacity onPress={handleSubmitReview} style={styles.reviewSendBtn}>
+                <Ionicons name="send" size={16} color={COLORS.white} />
+              </TouchableOpacity>
+            </View>
+          </View>
+
+          {(event.reviews || []).map((rev) => (
+            <View key={rev.id} style={styles.reviewCard}>
+              <View style={styles.reviewHeader}>
+                <Text style={styles.reviewAuthor}>{rev.author}</Text>
+                <View style={styles.reviewStars}>
+                  <Ionicons name="star" size={13} color="#FFB703" />
+                  <Text style={styles.reviewScore}>{rev.rating}.0</Text>
+                </View>
+              </View>
+              <Text style={styles.reviewBody}>{rev.text}</Text>
+            </View>
+          ))}
         </View>
       </ScrollView>
 
@@ -142,7 +225,11 @@ export default function EventDetailsScreen({ route, navigation }) {
       >
         <SafeAreaView edges={['bottom']}>
           <PrimaryButton
-            title={isBooked ? `VIEW E-TICKET ($${event.price})` : `BUY TICKET $${event.price}`}
+            title={
+              isBooked
+                ? `VIEW E-TICKET (${existingTicket.quantity}x)`
+                : `BUY TICKET $${event.price}`
+            }
             onPress={() => setTicketModalVisible(true)}
             style={styles.buyBtn}
           />
@@ -152,13 +239,18 @@ export default function EventDetailsScreen({ route, navigation }) {
       <TicketCheckoutModal
         visible={ticketModalVisible}
         event={event}
+        existingTicket={existingTicket}
         initialShowPass={isBooked}
         onClose={() => setTicketModalVisible(false)}
-        onConfirmBook={(id) => bookTicket(id)}
       />
       <InviteFriendsModal
         visible={inviteModalVisible}
         onClose={() => setInviteModalVisible(false)}
+      />
+      <OrganizerModal
+        visible={organizerVisible}
+        organizer={event.organizer}
+        onClose={() => setOrganizerVisible(false)}
       />
     </View>
   );
@@ -196,6 +288,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    gap: 8,
   },
   headerTitle: {
     color: COLORS.white,
@@ -235,20 +331,51 @@ const styles = StyleSheet.create({
   },
   body: {
     paddingHorizontal: 24,
-    paddingTop: 22,
+    paddingTop: 18,
+  },
+  badgeRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    marginBottom: 10,
+  },
+  catBadge: {
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  catBadgeText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  ratingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#FFF8E1',
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  ratingText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#B87D00',
   },
   title: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: '500',
     color: COLORS.title,
-    lineHeight: 40,
-    marginBottom: 20,
+    lineHeight: 38,
+    marginBottom: 18,
   },
   infoRow: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    marginBottom: 18,
+    marginBottom: 16,
   },
   infoIconBox: {
     width: 48,
@@ -271,11 +398,43 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     marginTop: 4,
   },
+  capacityBox: {
+    backgroundColor: '#F7F8FC',
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 16,
+  },
+  capacityHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 8,
+  },
+  capacityLabel: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
+  },
+  capacityLeft: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  capacityTrack: {
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#E1E5FA',
+    overflow: 'hidden',
+  },
+  capacityFill: {
+    height: '100%',
+    borderRadius: 3,
+    backgroundColor: COLORS.primary,
+  },
   organizerRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 6,
-    marginBottom: 24,
+    marginTop: 4,
+    marginBottom: 22,
   },
   orgAvatar: {
     width: 44,
@@ -321,8 +480,8 @@ const styles = StyleSheet.create({
     marginBottom: 10,
   },
   aboutBody: {
-    fontSize: 16,
-    lineHeight: 26,
+    fontSize: 15,
+    lineHeight: 24,
     color: COLORS.title,
     opacity: 0.85,
   },
@@ -333,6 +492,74 @@ const styles = StyleSheet.create({
     color: COLORS.primary,
     fontSize: 14,
     fontWeight: '600',
+  },
+  reviewBox: {
+    backgroundColor: '#F7F8FC',
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 12,
+    gap: 8,
+  },
+  starsSelectRow: {
+    flexDirection: 'row',
+    gap: 6,
+  },
+  reviewInputRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  reviewInput: {
+    flex: 1,
+    height: 40,
+    backgroundColor: COLORS.white,
+    borderRadius: 10,
+    paddingHorizontal: 12,
+    fontSize: 13,
+    color: COLORS.title,
+    borderWidth: 1,
+    borderColor: '#E6E7F2',
+  },
+  reviewSendBtn: {
+    width: 40,
+    height: 40,
+    borderRadius: 10,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  reviewCard: {
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    padding: 12,
+    marginBottom: 10,
+    borderWidth: 1,
+    borderColor: '#EFEFF6',
+  },
+  reviewHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  reviewAuthor: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.title,
+  },
+  reviewStars: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+  },
+  reviewScore: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.title,
+  },
+  reviewBody: {
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    lineHeight: 19,
   },
   bottomBar: {
     position: 'absolute',

@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import {
   View,
   Text,
   TouchableOpacity,
   TextInput,
   ScrollView,
+  FlatList,
+  PanResponder,
   StyleSheet,
   useWindowDimensions,
 } from 'react-native';
@@ -15,76 +17,116 @@ import { CATEGORIES, COLORS, SHADOWS } from '../constants/theme';
 import { useApp } from '../context/AppContext';
 import EventImage from '../components/EventImage';
 
-function StyledMapBackground({ mapHeight }) {
+function MinimalistCityMap({ width, height }) {
   return (
-    <View style={StyleSheet.absoluteFillObject}>
-      <Svg width="100%" height="100%" viewBox="0 0 375 812" preserveAspectRatio="none">
-        {/* Base soft urban map background */}
-        <Rect x="0" y="0" width="375" height="812" fill="#F4F5F7" />
-        {/* Parks / Green zones */}
-        <Path d="M-20 110 L75 110 L65 210 L-20 220 Z" fill="#DFF2D8" />
-        <Path d="M275 300 L395 290 L395 450 L285 455 Z" fill="#E3F3DD" />
-        <Path d="M180 620 L310 600 L330 750 L170 760 Z" fill="#E6F4E0" />
-        {/* City Blocks */}
-        <Rect x="95" y="130" width="75" height="65" rx="6" fill="#EBEDF0" />
-        <Rect x="195" y="120" width="85" height="75" rx="6" fill="#EBEDF0" />
-        <Rect x="85" y="245" width="90" height="85" rx="8" fill="#EBEDF0" />
-        <Rect x="198" y="250" width="60" height="85" rx="8" fill="#EBEDF0" />
-        <Rect x="35" y="380" width="80" height="90" rx="8" fill="#EBEDF0" />
-        <Rect x="145" y="375" width="95" height="75" rx="8" fill="#EBEDF0" />
-        {/* Major Horizontal Roads */}
-        <Path d="M-10 218 L390 210" stroke="#FFFFFF" strokeWidth="14" />
-        <Path d="M-10 355 L390 345" stroke="#FFFFFF" strokeWidth="18" />
-        <Path d="M-10 495 L390 520" stroke="#FFFFFF" strokeWidth="14" />
-        <Path d="M-10 640 L390 615" stroke="#FFFFFF" strokeWidth="12" />
-        {/* Major Vertical Roads */}
-        <Path d="M72 0 L62 812" stroke="#FFFFFF" strokeWidth="14" />
-        <Path d="M182 0 L190 812" stroke="#FFFFFF" strokeWidth="16" />
-        <Path d="M272 0 L288 812" stroke="#FFFFFF" strokeWidth="14" />
-        {/* Diagonal Avenue */}
-        <Path d="M0 570 L375 180" stroke="#FFFFFF" strokeWidth="10" />
-        {/* Subtle Street Outlines */}
-        <Line x1="182" y1="0" x2="190" y2="812" stroke="#E4E6EB" strokeWidth="1" />
-        <Line x1="0" y1="355" x2="375" y2="345" stroke="#E4E6EB" strokeWidth="1" />
+    <View style={[StyleSheet.absoluteFillObject, { backgroundColor: '#F6F7F9' }]}>
+      <Svg
+        width={width}
+        height={height}
+        viewBox="0 0 375 812"
+        preserveAspectRatio="none"
+      >
+        <Rect x="0" y="0" width="375" height="812" fill="#F6F7F9" />
+        {/* Soft Green Park Patches matching Figma Map View */}
+        <Path d="M240 248 L365 242 L375 352 L248 358 Z" fill="#DDF1E0" />
+        <Path d="M-10 475 L72 470 L66 595 L-10 605 Z" fill="#E3F3E5" />
+
+        {/* Subtle Light Gray Urban Blocks */}
+        <Rect x="64" y="128" width="76" height="68" rx="6" fill="#ECEEF2" />
+        <Rect x="158" y="126" width="84" height="72" rx="6" fill="#ECEEF2" />
+        <Rect x="256" y="126" width="74" height="72" rx="6" fill="#ECEEF2" />
+        <Rect x="72" y="256" width="76" height="86" rx="6" fill="#ECEEF2" />
+        <Rect x="164" y="256" width="66" height="86" rx="6" fill="#ECEEF2" />
+        <Rect x="82" y="378" width="84" height="78" rx="6" fill="#ECEEF2" />
+        <Rect x="184" y="382" width="72" height="74" rx="6" fill="#ECEEF2" />
+        <Rect x="276" y="380" width="74" height="84" rx="6" fill="#ECEEF2" />
+        <Rect x="94" y="492" width="80" height="84" rx="6" fill="#ECEEF2" />
+        <Rect x="192" y="494" width="78" height="82" rx="6" fill="#ECEEF2" />
+
+        {/* Clean White Street Grid */}
+        <Path d="M-10 226 L385 216" stroke="#FFFFFF" strokeWidth="14" />
+        <Path d="M-10 362 L385 354" stroke="#FFFFFF" strokeWidth="16" />
+        <Path d="M-10 476 L385 486" stroke="#FFFFFF" strokeWidth="13" />
+        <Path d="M-10 608 L385 595" stroke="#FFFFFF" strokeWidth="12" />
+
+        <Path d="M56 0 L68 812" stroke="#FFFFFF" strokeWidth="12" />
+        <Path d="M154 0 L166 812" stroke="#FFFFFF" strokeWidth="14" />
+        <Path d="M248 0 L264 812" stroke="#FFFFFF" strokeWidth="13" />
+
+        {/* Subtle Diagonal Avenue */}
+        <Path d="M20 620 L355 180" stroke="#FFFFFF" strokeWidth="10" />
+        <Line x1="154" y1="0" x2="166" y2="812" stroke="#EAECF0" strokeWidth="1" />
+        <Line x1="0" y1="362" x2="375" y2="354" stroke="#EAECF0" strokeWidth="1" />
       </Svg>
 
-      {/* Street & Area Labels */}
-      <Text style={[styles.mapRegionLabel, { top: mapHeight * 0.45, right: 32 }]}>
+      <Text style={[styles.regionLabel, { top: height * 0.43, right: 32 }]}>
         NORTHEAST{'\n'}LATITUDE
       </Text>
-      <Text style={[styles.streetLabel, { top: mapHeight * 0.31, left: 95 }]}>
-        Oak St
+      <Text style={[styles.streetLabel, { top: height * 0.3, left: 90 }]}>
+        5th Avenue
       </Text>
-      <Text style={[styles.streetLabel, { top: mapHeight * 0.56, left: 190 }]}>
-        Guild Ave
+      <Text style={[styles.streetLabel, { top: height * 0.56, left: 175 }]}>
+        Guild Street
       </Text>
     </View>
   );
 }
 
+const FIGMA_MAP_PINS = [
+  { eventId: '5', category: 'Food', x: 0.67, y: 0.34 },
+  { eventId: '3', category: 'Music', x: 0.27, y: 0.47 },
+  { eventId: '2', category: 'Art', x: 0.72, y: 0.55 },
+  { eventId: '8', category: 'Sports', x: 0.35, y: 0.62 },
+];
+
 export default function MapViewScreen({ navigation }) {
-  const { filteredEvents, bookmarks, toggleBookmark } = useApp();
+  const { filteredEvents, bookmarks, toggleBookmark, showToast } = useApp();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const mapWidth = Math.min(winWidth, 430);
   const mapHeight = Math.min(winHeight, 900);
+
   const [query, setQuery] = useState('');
   const [selectedCat, setSelectedCat] = useState(null);
+  const [pan, setPan] = useState({ x: 0, y: 0 });
+  const panStart = useRef({ x: 0, y: 0 });
+  const carouselRef = useRef(null);
 
-  const visibleEvents = filteredEvents.filter((ev) => {
-    const matchCat = !selectedCat || ev.category === selectedCat;
-    const matchQuery =
-      !query.trim() || ev.title.toLowerCase().includes(query.toLowerCase());
-    return matchCat && matchQuery;
-  });
+  // Start on Jo Malone London's Mother's Day Presents (id '2') matching Figma screenshot
+  const orderedEvents = useMemo(() => {
+    const base = filteredEvents.filter((ev) => {
+      const matchCat = !selectedCat || ev.category === selectedCat;
+      const matchQuery =
+        !query.trim() ||
+        ev.title.toLowerCase().includes(query.toLowerCase()) ||
+        ev.address.toLowerCase().includes(query.toLowerCase());
+      return matchCat && matchQuery;
+    });
+    const joMalone = base.find((e) => e.id === '2');
+    if (!joMalone) return base;
+    return [joMalone, ...base.filter((e) => e.id !== '2')];
+  }, [filteredEvents, selectedCat, query]);
 
-  const [selectedEventId, setSelectedEventId] = useState(
-    visibleEvents[0]?.id || filteredEvents[0]?.id
-  );
-
+  const [selectedEventId, setSelectedEventId] = useState('2');
   const activeEvent =
-    visibleEvents.find((e) => e.id === selectedEventId) ||
-    visibleEvents[0] ||
-    filteredEvents[0];
+    orderedEvents.find((e) => e.id === selectedEventId) || orderedEvents[0];
+
+  const panResponder = useMemo(
+    () =>
+      PanResponder.create({
+        onMoveShouldSetPanResponder: (_, g) =>
+          Math.abs(g.dx) > 6 || Math.abs(g.dy) > 6,
+        onPanResponderGrant: () => {
+          panStart.current = { ...pan };
+        },
+        onPanResponderMove: (_, g) => {
+          setPan({
+            x: Math.max(-70, Math.min(70, panStart.current.x + g.dx)),
+            y: Math.max(-70, Math.min(70, panStart.current.y + g.dy)),
+          });
+        },
+      }),
+    [pan]
+  );
 
   const getPinStyle = (category) => {
     const found = CATEGORIES.find((c) => c.id === category);
@@ -94,12 +136,71 @@ export default function MapViewScreen({ navigation }) {
     };
   };
 
+  const mapPins = useMemo(() => {
+    const customPins = orderedEvents
+      .filter((e) => !FIGMA_MAP_PINS.some((p) => p.eventId === e.id) && e.id.startsWith('custom-'))
+      .map((e) => ({
+        eventId: e.id,
+        category: e.category,
+        x: e.mapPos.x,
+        y: e.mapPos.y,
+      }));
+    return [...FIGMA_MAP_PINS, ...customPins].filter((pin) => {
+      const ev = orderedEvents.find((e) => e.id === pin.eventId);
+      return !!ev;
+    });
+  }, [orderedEvents]);
+
+  const cardWidth = mapWidth - 40;
+
   return (
     <View style={styles.root}>
-      <StyledMapBackground mapHeight={mapHeight} />
+      {/* Interactive Pannable Minimalist Map */}
+      <View
+        {...panResponder.panHandlers}
+        style={[
+          StyleSheet.absoluteFillObject,
+          { transform: [{ translateX: pan.x }, { translateY: pan.y }] },
+        ]}
+      >
+        <MinimalistCityMap width={mapWidth} height={mapHeight} />
+
+        {mapPins.map((pinMeta) => {
+          const ev = orderedEvents.find((e) => e.id === pinMeta.eventId);
+          if (!ev) return null;
+          const pin = getPinStyle(ev.category);
+          const isSelected = activeEvent?.id === ev.id;
+          const idx = orderedEvents.findIndex((e) => e.id === ev.id);
+
+          return (
+            <TouchableOpacity
+              key={ev.id}
+              activeOpacity={0.9}
+              onPress={() => {
+                setSelectedEventId(ev.id);
+                if (idx >= 0) {
+                  carouselRef.current?.scrollToIndex({ index: idx, animated: true });
+                }
+              }}
+              style={[
+                styles.pinOuter,
+                {
+                  left: pinMeta.x * mapWidth - 22,
+                  top: pinMeta.y * mapHeight - 22,
+                  transform: [{ scale: isSelected ? 1.12 : 1 }],
+                },
+              ]}
+            >
+              <View style={[styles.pinInner, { backgroundColor: pin.color }]}>
+                <Ionicons name={pin.icon} size={18} color={COLORS.white} />
+              </View>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
 
       {/* Top Search Bar + Category Pills */}
-      <SafeAreaView edges={['top']} style={styles.topOverlay}>
+      <SafeAreaView edges={['top']} pointerEvents="box-none" style={styles.topOverlay}>
         <View style={styles.searchRow}>
           <View style={styles.searchBox}>
             <TouchableOpacity onPress={() => navigation.goBack()} hitSlop={8}>
@@ -115,7 +216,8 @@ export default function MapViewScreen({ navigation }) {
           </View>
           <TouchableOpacity
             onPress={() => {
-              if (visibleEvents[0]) setSelectedEventId(visibleEvents[0].id);
+              setPan({ x: 0, y: 0 });
+              showToast('Centered on New York, USA', 'locate', 'info');
             }}
             style={styles.gpsBtn}
           >
@@ -135,10 +237,7 @@ export default function MapViewScreen({ navigation }) {
                 key={cat.id}
                 activeOpacity={0.85}
                 onPress={() => setSelectedCat((p) => (p === cat.id ? null : cat.id))}
-                style={[
-                  styles.chip,
-                  active && { backgroundColor: cat.color },
-                ]}
+                style={[styles.chip, active && { backgroundColor: cat.color }]}
               >
                 <Ionicons
                   name={cat.icon}
@@ -154,73 +253,73 @@ export default function MapViewScreen({ navigation }) {
         </ScrollView>
       </SafeAreaView>
 
-      {/* Interactive Event Pins */}
-      {visibleEvents.map((ev) => {
-        const pin = getPinStyle(ev.category);
-        const isSelected = activeEvent?.id === ev.id;
-        return (
-          <TouchableOpacity
-            key={ev.id}
-            activeOpacity={0.9}
-            onPress={() => setSelectedEventId(ev.id)}
-            style={[
-              styles.pinOuter,
-              {
-                left: ev.mapPos.x * mapWidth - 22,
-                top: ev.mapPos.y * mapHeight - 22,
-                transform: [{ scale: isSelected ? 1.15 : 1 }],
-              },
-            ]}
-          >
-            <View style={[styles.pinInner, { backgroundColor: pin.color }]}>
-              <Ionicons name={pin.icon} size={18} color={COLORS.white} />
-            </View>
-          </TouchableOpacity>
-        );
-      })}
-
-      {/* Bottom Selected Event Preview Card */}
-      {activeEvent && (
+      {/* Bottom Floating Event Card Carousel */}
+      {orderedEvents.length > 0 && (
         <SafeAreaView edges={['bottom']} style={styles.bottomWrap}>
-          <TouchableOpacity
-            activeOpacity={0.92}
-            onPress={() => navigation.navigate('EventDetails', { event: activeEvent })}
-            style={styles.bottomCard}
-          >
-            <EventImage
-              artworkKey={activeEvent.artworkKey}
-              fallbackColor={activeEvent.fallbackColor}
-              style={styles.cardThumb}
-            />
-            <View style={styles.cardBody}>
-              <View style={styles.cardTopRow}>
-                <Text style={styles.cardDate}>{activeEvent.listDate}</Text>
+          <FlatList
+            ref={carouselRef}
+            data={orderedEvents}
+            keyExtractor={(item) => item.id}
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            snapToInterval={cardWidth + 12}
+            decelerationRate="fast"
+            contentContainerStyle={styles.carouselList}
+            getItemLayout={(_, index) => ({
+              length: cardWidth + 12,
+              offset: (cardWidth + 12) * index,
+              index,
+            })}
+            onMomentumScrollEnd={(e) => {
+              const idx = Math.round(
+                e.nativeEvent.contentOffset.x / (cardWidth + 12)
+              );
+              if (orderedEvents[idx]) {
+                setSelectedEventId(orderedEvents[idx].id);
+              }
+            }}
+            renderItem={({ item }) => {
+              const saved = bookmarks.includes(item.id);
+              return (
                 <TouchableOpacity
-                  onPress={() => toggleBookmark(activeEvent.id)}
-                  hitSlop={8}
+                  activeOpacity={0.92}
+                  onPress={() => navigation.navigate('EventDetails', { event: item })}
+                  style={[styles.bottomCard, { width: cardWidth }]}
                 >
-                  <Ionicons
-                    name={
-                      bookmarks.includes(activeEvent.id)
-                        ? 'bookmark'
-                        : 'bookmark-outline'
-                    }
-                    size={18}
-                    color={bookmarks.includes(activeEvent.id) ? COLORS.red : '#B0B1BC'}
+                  <EventImage
+                    source={item.cardImage}
+                    artworkKey={item.artworkKey}
+                    fallbackColor={item.fallbackColor}
+                    style={styles.cardThumb}
                   />
+                  <View style={styles.cardBody}>
+                    <View style={styles.cardTopRow}>
+                      <Text style={styles.cardDate}>{item.listDate}</Text>
+                      <TouchableOpacity
+                        onPress={() => toggleBookmark(item.id)}
+                        hitSlop={8}
+                      >
+                        <Ionicons
+                          name={saved ? 'bookmark' : 'bookmark-outline'}
+                          size={18}
+                          color={saved ? COLORS.red : '#B0B1BC'}
+                        />
+                      </TouchableOpacity>
+                    </View>
+                    <Text numberOfLines={2} style={styles.cardTitle}>
+                      {item.title}
+                    </Text>
+                    <View style={styles.cardLocRow}>
+                      <Ionicons name="location" size={14} color="#B0B1BC" />
+                      <Text numberOfLines={1} style={styles.cardLocText}>
+                        {item.address}
+                      </Text>
+                    </View>
+                  </View>
                 </TouchableOpacity>
-              </View>
-              <Text numberOfLines={2} style={styles.cardTitle}>
-                {activeEvent.title}
-              </Text>
-              <View style={styles.cardLocRow}>
-                <Ionicons name="location" size={14} color="#B0B1BC" />
-                <Text numberOfLines={1} style={styles.cardLocText}>
-                  {activeEvent.address}
-                </Text>
-              </View>
-            </View>
-          </TouchableOpacity>
+              );
+            }}
+          />
         </SafeAreaView>
       )}
     </View>
@@ -230,23 +329,25 @@ export default function MapViewScreen({ navigation }) {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#F4F5F7',
+    backgroundColor: '#F6F7F9',
+    overflow: 'hidden',
   },
-  mapRegionLabel: {
+  regionLabel: {
     position: 'absolute',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '600',
-    color: '#9598A6',
+    color: '#A1A5B3',
     letterSpacing: 1.4,
     textAlign: 'center',
   },
   streetLabel: {
     position: 'absolute',
-    fontSize: 10,
-    color: '#A5A8B6',
+    fontSize: 9,
+    color: '#B2B6C4',
   },
   topOverlay: {
     paddingTop: 8,
+    zIndex: 20,
   },
   searchRow: {
     flexDirection: 'row',
@@ -316,9 +417,14 @@ const styles = StyleSheet.create({
   },
   bottomWrap: {
     position: 'absolute',
-    left: 20,
-    right: 20,
+    left: 0,
+    right: 0,
     bottom: 84,
+    zIndex: 20,
+  },
+  carouselList: {
+    paddingHorizontal: 20,
+    gap: 12,
   },
   bottomCard: {
     backgroundColor: COLORS.white,

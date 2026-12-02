@@ -18,7 +18,7 @@ const MIN_PRICE = 0;
 const MAX_PRICE = 200;
 
 export default function FilterModal() {
-  const { filterVisible, setFilterVisible, filters, setFilters } = useApp();
+  const { filterVisible, setFilterVisible, filters, setFilters, events } = useApp();
   const [draft, setDraft] = useState(filters);
   const [sliderWidth, setSliderWidth] = useState(280);
   const [cityIndex, setCityIndex] = useState(0);
@@ -64,6 +64,7 @@ export default function FilterModal() {
       setDraft((prev) => ({
         ...prev,
         priceMin: Math.min(nextPrice, prev.priceMax - 10),
+        priceActive: true,
       }));
     },
   });
@@ -78,6 +79,7 @@ export default function FilterModal() {
       setDraft((prev) => ({
         ...prev,
         priceMax: Math.max(nextPrice, prev.priceMin + 10),
+        priceActive: true,
       }));
     },
   });
@@ -113,9 +115,10 @@ export default function FilterModal() {
           activeOpacity={1}
           onPress={() => setFilterVisible(false)}
         />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { maxHeight: '88%' }]}>
           <View style={styles.dragHandle} />
           <Text style={styles.heading}>Filter</Text>
+          <ScrollView showsVerticalScrollIndicator={false}>
 
           {/* Categories Horizontal Icon Row */}
           <ScrollView
@@ -193,22 +196,42 @@ export default function FilterModal() {
 
           {calendarOpen && (
             <View style={styles.inlineCalendar}>
-              <Text style={styles.calHeader}>May 2021</Text>
+              <View style={styles.calHeaderRow}>
+                <Text style={styles.calHeader}>May 2026</Text>
+                {draft.selectedDate && (
+                  <TouchableOpacity
+                    onPress={() => setDraft((prev) => ({ ...prev, selectedDate: null }))}
+                  >
+                    <Text style={styles.calClearText}>Clear</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
               <View style={styles.calGrid}>
-                {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14].map((day) => {
+                {Array.from({ length: 28 }, (_, i) => i + 1).map((day) => {
                   const picked = draft.selectedDate === day;
+                  const hasEvent = events.some((e) => e.calendarDay === day);
                   return (
                     <TouchableOpacity
                       key={day}
                       onPress={() => {
-                        setDraft((prev) => ({ ...prev, selectedDate: day }));
+                        setDraft((prev) => ({
+                          ...prev,
+                          selectedDate: prev.selectedDate === day ? null : day,
+                        }));
                         setCalendarOpen(false);
                       }}
                       style={[styles.calDayCell, picked && styles.calDayPicked]}
                     >
-                      <Text style={[styles.calDayText, picked && { color: '#FFF' }]}>
+                      <Text
+                        style={[
+                          styles.calDayText,
+                          hasEvent && !picked && { color: COLORS.primary, fontWeight: '700' },
+                          picked && { color: '#FFF' },
+                        ]}
+                      >
                         {day}
                       </Text>
+                      {hasEvent && !picked && <View style={styles.calEventDot} />}
                     </TouchableOpacity>
                   );
                 })}
@@ -291,6 +314,7 @@ export default function FilterModal() {
               <Text style={styles.applyText}>APPLY</Text>
             </TouchableOpacity>
           </View>
+          </ScrollView>
         </View>
       </View>
     </Modal>
@@ -411,11 +435,28 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: '#E4E6F5',
   },
+  calHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
   calHeader: {
     fontSize: 13,
     fontWeight: '700',
     color: COLORS.primary,
-    marginBottom: 8,
+  },
+  calClearText: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.red,
+  },
+  calEventDot: {
+    width: 4,
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: COLORS.primary,
+    marginTop: 1,
   },
   calGrid: {
     flexDirection: 'row',

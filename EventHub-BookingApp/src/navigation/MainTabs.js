@@ -12,7 +12,7 @@ import { useApp } from '../context/AppContext';
 const Tab = createBottomTabNavigator();
 
 function CustomTabBar({ state, navigation }) {
-  const { setFilterVisible } = useApp();
+  const { setCreateEventVisible } = useApp();
 
   const renderTabItem = (routeName, label, iconName, index) => {
     const focused = state.index === index;
@@ -43,7 +43,7 @@ function CustomTabBar({ state, navigation }) {
 
         <TouchableOpacity
           activeOpacity={0.9}
-          onPress={() => setFilterVisible(true)}
+          onPress={() => setCreateEventVisible(true)}
           style={styles.centerFab}
         >
           <MaterialIcons name="add-box" size={22} color={COLORS.white} />

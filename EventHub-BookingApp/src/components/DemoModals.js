@@ -3,6 +3,7 @@ import {
   Modal,
   View,
   Text,
+  Image,
   TouchableOpacity,
   ScrollView,
   TextInput,
@@ -12,6 +13,7 @@ import {
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import Svg, { Rect } from 'react-native-svg';
 import { COLORS, SHADOWS } from '../constants/theme';
+import { useApp } from '../context/AppContext';
 import PrimaryButton from './PrimaryButton';
 
 function QrCodeGraphic() {
@@ -44,44 +46,94 @@ function QrCodeGraphic() {
   );
 }
 
+const PAYMENT_METHODS = [
+  { id: 'Visa •••• 4242', icon: 'card-outline' },
+  { id: 'Apple Pay', icon: 'logo-apple' },
+  { id: 'MoMo Wallet', icon: 'wallet-outline' },
+];
+
 export function TicketCheckoutModal({
   visible,
   event,
+  existingTicket = null,
   initialShowPass = false,
   onClose,
-  onConfirmBook,
 }) {
+  const { bookTicket, cancelTicket, showToast } = useApp();
   const [qty, setQty] = useState(1);
   const [tier, setTier] = useState('Standard');
+  const [promoInput, setPromoInput] = useState('');
+  const [promoApplied, setPromoApplied] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('Visa •••• 4242');
   const [showPass, setShowPass] = useState(initialShowPass);
+  const [createdTicket, setCreatedTicket] = useState(existingTicket);
 
   useEffect(() => {
     if (visible) {
       setShowPass(initialShowPass);
-      setQty(1);
-      setTier('Standard');
+      setCreatedTicket(existingTicket);
+      setQty(existingTicket?.quantity || 1);
+      setTier(existingTicket?.tier || 'Standard');
+      setPromoInput('');
+      setPromoApplied(false);
     }
-  }, [visible, initialShowPass]);
+  }, [visible, initialShowPass, existingTicket]);
 
   if (!event) return null;
 
   const unitPrice = tier === 'VIP' ? event.price + 40 : event.price;
-  const total = unitPrice * qty;
+  const subtotal = unitPrice * qty;
+  const discount = promoApplied ? Math.min(20, subtotal) : 0;
+  const total = Math.max(0, subtotal - discount);
+
+  const handleApplyPromo = () => {
+    if (promoInput.trim().toUpperCase() === 'EVENT20') {
+      setPromoApplied(true);
+      showToast('Promo code EVENT20 applied (-$20)!', 'pricetag');
+    } else {
+      showToast('Try promo code: EVENT20', 'information-circle', 'info');
+    }
+  };
 
   const handlePay = () => {
-    onConfirmBook?.(event.id);
+    const ticket = bookTicket({
+      eventId: event.id,
+      tier,
+      quantity: qty,
+      unitPrice,
+      totalPaid: total,
+      paymentMethod,
+      promoApplied: promoApplied ? 'EVENT20' : null,
+    });
+    setCreatedTicket(ticket);
     setShowPass(true);
+    showToast(`Ticket ${ticket.id} confirmed!`, 'ticket');
+  };
+
+  const handleCancelTicket = () => {
+    if (createdTicket?.id) {
+      cancelTicket(createdTicket.id);
+    }
+    onClose();
+  };
+
+  const displayTicket = createdTicket || {
+    id: `TKT-${event.id}048`,
+    tier,
+    quantity: qty,
+    totalPaid: total,
+    paymentMethod,
   };
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <TouchableOpacity style={styles.dismissArea} activeOpacity={1} onPress={onClose} />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { maxHeight: '90%' }]}>
           <View style={styles.handle} />
 
           {!showPass ? (
-            <>
+            <ScrollView showsVerticalScrollIndicator={false}>
               <View style={styles.sheetHeader}>
                 <Text style={styles.sheetTitle}>Checkout Ticket</Text>
                 <TouchableOpacity onPress={onClose} hitSlop={10}>
@@ -96,21 +148,26 @@ export function TicketCheckoutModal({
 
               <Text style={styles.subHeading}>Ticket Type</Text>
               <View style={styles.tierRow}>
-                {['Standard', 'VIP'].map((t) => {
-                  const active = tier === t;
-                  const p = t === 'VIP' ? event.price + 40 : event.price;
+                {[
+                  { id: 'Standard', perk: 'General Admission', price: event.price },
+                  { id: 'VIP', perk: 'Front Row + Drink', price: event.price + 40 },
+                ].map((t) => {
+                  const active = tier === t.id;
                   return (
                     <TouchableOpacity
-                      key={t}
+                      key={t.id}
                       activeOpacity={0.85}
-                      onPress={() => setTier(t)}
+                      onPress={() => setTier(t.id)}
                       style={[styles.tierCard, active && styles.tierCardActive]}
                     >
                       <Text style={[styles.tierTitle, active && styles.tierTitleActive]}>
-                        {t} Pass
+                        {t.id} Pass
+                      </Text>
+                      <Text style={[styles.tierPerk, active && styles.tierPerkActive]}>
+                        {t.perk}
                       </Text>
                       <Text style={[styles.tierPrice, active && styles.tierTitleActive]}>
-                        ${p}
+                        ${t.price}
                       </Text>
                     </TouchableOpacity>
                   );
@@ -136,13 +193,58 @@ export function TicketCheckoutModal({
                 </View>
               </View>
 
+              <Text style={styles.subHeading}>Promo Code (Hint: EVENT20)</Text>
+              <View style={styles.promoRow}>
+                <TextInput
+                  style={styles.promoInput}
+                  placeholder="Enter EVENT20 for $20 off"
+                  placeholderTextColor="#9D9898"
+                  autoCapitalize="characters"
+                  value={promoInput}
+                  onChangeText={setPromoInput}
+                />
+                <TouchableOpacity onPress={handleApplyPromo} style={styles.promoApplyBtn}>
+                  <Text style={styles.promoApplyText}>
+                    {promoApplied ? 'APPLIED' : 'APPLY'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+
+              <Text style={styles.subHeading}>Payment Method</Text>
+              <View style={styles.payRow}>
+                {PAYMENT_METHODS.map((pm) => {
+                  const active = paymentMethod === pm.id;
+                  return (
+                    <TouchableOpacity
+                      key={pm.id}
+                      onPress={() => setPaymentMethod(pm.id)}
+                      style={[styles.payChip, active && styles.payChipActive]}
+                    >
+                      <Ionicons
+                        name={pm.icon}
+                        size={16}
+                        color={active ? COLORS.white : COLORS.title}
+                      />
+                      <Text style={[styles.payText, active && { color: COLORS.white }]}>
+                        {pm.id}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+
               <View style={styles.totalRow}>
-                <Text style={styles.totalLabel}>Total Payment</Text>
+                <View>
+                  <Text style={styles.totalLabel}>
+                    Total Payment {discount > 0 ? `(-$${discount} promo)` : ''}
+                  </Text>
+                  <Text style={styles.paySub}>{paymentMethod}</Text>
+                </View>
                 <Text style={styles.totalValue}>${total}</Text>
               </View>
 
               <PrimaryButton title={`CONFIRM & PAY $${total}`} onPress={handlePay} />
-            </>
+            </ScrollView>
           ) : (
             <View style={styles.passWrap}>
               <View style={styles.successBadge}>
@@ -151,23 +253,56 @@ export function TicketCheckoutModal({
               </View>
 
               <View style={styles.ticketCard}>
+                <View style={styles.ticketTopBadgeRow}>
+                  <View style={styles.tierBadge}>
+                    <Text style={styles.tierBadgeText}>
+                      {displayTicket.tier.toUpperCase()} PASS
+                    </Text>
+                  </View>
+                  <Text style={styles.ticketPaidText}>
+                    {displayTicket.quantity}x • ${displayTicket.totalPaid}
+                  </Text>
+                </View>
+
                 <Text style={styles.ticketEvent}>{event.title}</Text>
                 <Text style={styles.ticketMeta}>
                   {event.dateFormatted} • {event.timeFormatted}
                 </Text>
                 <Text style={styles.ticketMeta}>{event.address}</Text>
 
+                <View style={styles.gateRow}>
+                  <View style={styles.gateCell}>
+                    <Text style={styles.gateLabel}>GATE</Text>
+                    <Text style={styles.gateVal}>B2</Text>
+                  </View>
+                  <View style={styles.gateCell}>
+                    <Text style={styles.gateLabel}>SECTION</Text>
+                    <Text style={styles.gateVal}>
+                      {displayTicket.tier === 'VIP' ? 'VIP-A' : 'GEN-4'}
+                    </Text>
+                  </View>
+                  <View style={styles.gateCell}>
+                    <Text style={styles.gateLabel}>PAID VIA</Text>
+                    <Text style={styles.gateVal}>
+                      {displayTicket.paymentMethod.split(' ')[0]}
+                    </Text>
+                  </View>
+                </View>
+
                 <View style={styles.dashedLine} />
 
                 <View style={styles.qrCenter}>
                   <QrCodeGraphic />
-                  <Text style={styles.ticketCode}>
-                    PASS #{event.id}048-{tier.toUpperCase()} • {qty}x TICKET
-                  </Text>
+                  <Text style={styles.ticketCode}>{displayTicket.id}</Text>
                 </View>
               </View>
 
               <PrimaryButton title="DONE" onPress={onClose} style={{ width: '100%' }} />
+              {createdTicket?.id && (
+                <TouchableOpacity onPress={handleCancelTicket} style={styles.cancelTicketBtn}>
+                  <Text style={styles.cancelTicketText}>Cancel Booking & Refund</Text>
+                </TouchableOpacity>
+              )}
             </View>
           )}
         </View>
@@ -186,6 +321,7 @@ const DEMO_FRIENDS = [
 ];
 
 export function InviteFriendsModal({ visible, onClose }) {
+  const { showToast } = useApp();
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState(['1', '4']);
   const [sent, setSent] = useState(false);
@@ -261,7 +397,7 @@ export function InviteFriendsModal({ visible, onClose }) {
             <View style={styles.sentSuccess}>
               <Ionicons name="checkmark-circle" size={20} color="#29D697" />
               <Text style={styles.sentSuccessText}>
-                Invites sent to {selected.length} friends!
+                Invites sent! Promo code EVENT20 unlocked.
               </Text>
             </View>
           ) : null}
@@ -273,6 +409,7 @@ export function InviteFriendsModal({ visible, onClose }) {
                 onClose();
               } else {
                 setSent(true);
+                showToast(`Invited ${selected.length} friends!`, 'paper-plane');
               }
             }}
           />
@@ -282,31 +419,9 @@ export function InviteFriendsModal({ visible, onClose }) {
   );
 }
 
-const NOTIFICATIONS = [
-  {
-    id: 'n1',
-    title: 'David Silbia invited you to Jo Malone London',
-    time: 'Just now',
-    icon: 'mail-open-outline',
-    color: '#5669FF',
-  },
-  {
-    id: 'n2',
-    title: 'International Band Music Concert starts in 2 days',
-    time: '2 hrs ago',
-    icon: 'musical-notes-outline',
-    color: '#F59762',
-  },
-  {
-    id: 'n3',
-    title: 'Your $20 referral voucher has been unlocked!',
-    time: 'Yesterday',
-    icon: 'gift-outline',
-    color: '#29D697',
-  },
-];
-
 export function NotificationsModal({ visible, onClose }) {
+  const { notifications, markAllNotificationsRead } = useApp();
+
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.backdrop}>
@@ -315,14 +430,17 @@ export function NotificationsModal({ visible, onClose }) {
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>Notification</Text>
-            <TouchableOpacity onPress={onClose} hitSlop={10}>
-              <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+            <TouchableOpacity onPress={markAllNotificationsRead} hitSlop={10}>
+              <Text style={styles.markReadLink}>Mark all read</Text>
             </TouchableOpacity>
           </View>
 
-          <View style={{ gap: 14, marginBottom: 22 }}>
-            {NOTIFICATIONS.map((item) => (
-              <View key={item.id} style={styles.notifRow}>
+          <View style={{ gap: 12, marginBottom: 22 }}>
+            {notifications.map((item) => (
+              <View
+                key={item.id}
+                style={[styles.notifRow, !item.read && styles.notifUnread]}
+              >
                 <View style={[styles.notifIcon, { backgroundColor: `${item.color}18` }]}>
                   <Ionicons name={item.icon} size={20} color={item.color} />
                 </View>
@@ -330,6 +448,7 @@ export function NotificationsModal({ visible, onClose }) {
                   <Text style={styles.notifTitle}>{item.title}</Text>
                   <Text style={styles.notifTime}>{item.time}</Text>
                 </View>
+                {!item.read && <View style={styles.unreadDot} />}
               </View>
             ))}
           </View>
@@ -341,21 +460,185 @@ export function NotificationsModal({ visible, onClose }) {
   );
 }
 
+export function OrganizerModal({ visible, organizer, onClose }) {
+  const { followedOrganizers, toggleFollow, events } = useApp();
+  if (!organizer) return null;
+
+  const isFollowing = followedOrganizers.includes(organizer.name);
+  const hostedEvents = events.filter((e) => e.organizer.name === organizer.name);
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <TouchableOpacity style={styles.dismissArea} activeOpacity={1} onPress={onClose} />
+        <View style={styles.sheet}>
+          <View style={styles.handle} />
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>Organizer Profile</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={10}>
+              <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <View style={styles.orgCardHeader}>
+            <Image source={organizer.avatar} style={styles.orgModalAvatar} />
+            <View style={{ flex: 1 }}>
+              <Text style={styles.orgModalName}>{organizer.name}</Text>
+              <Text style={styles.orgModalRole}>{organizer.role}</Text>
+              <Text style={styles.orgModalStats}>
+                {organizer.eventsHosted || hostedEvents.length} Events •{' '}
+                {(organizer.followers || 850) + (isFollowing ? 1 : 0)} Followers
+              </Text>
+            </View>
+            <TouchableOpacity
+              onPress={() => toggleFollow(organizer.name)}
+              style={[styles.orgFollowBtn, isFollowing && styles.orgFollowingBtn]}
+            >
+              <Text style={[styles.orgFollowText, isFollowing && { color: '#FFF' }]}>
+                {isFollowing ? 'Following' : 'Follow'}
+              </Text>
+            </TouchableOpacity>
+          </View>
+
+          <Text style={styles.orgBio}>{organizer.bio}</Text>
+          <Text style={styles.subHeading}>Hosted Events ({hostedEvents.length})</Text>
+          {hostedEvents.slice(0, 3).map((ev) => (
+            <View key={ev.id} style={styles.hostedItem}>
+              <Ionicons name="calendar-outline" size={16} color={COLORS.primary} />
+              <Text numberOfLines={1} style={styles.hostedItemText}>
+                {ev.title}
+              </Text>
+              <Text style={styles.hostedItemPrice}>${ev.price}</Text>
+            </View>
+          ))}
+
+          <PrimaryButton
+            title="CLOSE"
+            showArrow={false}
+            onPress={onClose}
+            style={{ marginTop: 16 }}
+          />
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const INTEREST_OPTIONS = ['Music', 'Art', 'Food', 'Sports', 'Tech', 'Theater'];
+
+export function EditProfileModal({ visible, onClose }) {
+  const { user, setUser, showToast } = useApp();
+  const [name, setName] = useState(user.name);
+  const [location, setLocation] = useState(user.location);
+  const [bio, setBio] = useState(user.bio);
+  const [interests, setInterests] = useState(user.interests || ['Music', 'Art']);
+
+  useEffect(() => {
+    if (visible) {
+      setName(user.name);
+      setLocation(user.location);
+      setBio(user.bio);
+      setInterests(user.interests || ['Music', 'Art']);
+    }
+  }, [visible, user]);
+
+  const toggleInterest = (tag) => {
+    setInterests((prev) =>
+      prev.includes(tag) ? prev.filter((t) => t !== tag) : [...prev, tag]
+    );
+  };
+
+  const handleSave = () => {
+    setUser((prev) => ({
+      ...prev,
+      name: name.trim() || prev.name,
+      location: location.trim() || prev.location,
+      bio: bio.trim() || prev.bio,
+      interests,
+    }));
+    showToast('Profile updated!', 'checkmark-circle');
+    onClose();
+  };
+
+  return (
+    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+      <View style={styles.backdrop}>
+        <TouchableOpacity style={styles.dismissArea} activeOpacity={1} onPress={onClose} />
+        <View style={[styles.sheet, { maxHeight: '85%' }]}>
+          <View style={styles.handle} />
+          <View style={styles.sheetHeader}>
+            <Text style={styles.sheetTitle}>Edit Profile</Text>
+            <TouchableOpacity onPress={onClose} hitSlop={10}>
+              <Ionicons name="close" size={24} color={COLORS.textSecondary} />
+            </TouchableOpacity>
+          </View>
+
+          <ScrollView showsVerticalScrollIndicator={false}>
+            <Text style={styles.subHeading}>Full Name</Text>
+            <TextInput style={styles.fieldInput} value={name} onChangeText={setName} />
+
+            <Text style={styles.subHeading}>City / Location</Text>
+            <TextInput style={styles.fieldInput} value={location} onChangeText={setLocation} />
+
+            <Text style={styles.subHeading}>About Me</Text>
+            <TextInput
+              style={[styles.fieldInput, { height: 82, textAlignVertical: 'top', paddingTop: 10 }]}
+              multiline
+              value={bio}
+              onChangeText={setBio}
+            />
+
+            <Text style={styles.subHeading}>Interests</Text>
+            <View style={styles.tagsWrap}>
+              {INTEREST_OPTIONS.map((tag) => {
+                const active = interests.includes(tag);
+                return (
+                  <TouchableOpacity
+                    key={tag}
+                    onPress={() => toggleInterest(tag)}
+                    style={[styles.interestChip, active && styles.interestChipActive]}
+                  >
+                    <Text style={[styles.interestText, active && { color: COLORS.white }]}>
+                      {tag}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            <PrimaryButton title="SAVE CHANGES" onPress={handleSave} style={{ marginTop: 18 }} />
+          </ScrollView>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 export function DrawerInfoModal({ section, onClose }) {
-  const [pushEnabled, setPushEnabled] = useState(true);
-  const [emailEnabled, setEmailEnabled] = useState(false);
+  const {
+    messages,
+    sendMessage,
+    settings,
+    setSettings,
+    user,
+    setUser,
+    showToast,
+    resetDemoData,
+  } = useApp();
+  const [chatInput, setChatInput] = useState('');
   const [contactMsg, setContactMsg] = useState('');
   const [sent, setSent] = useState(false);
 
   useEffect(() => {
     setSent(false);
     setContactMsg('');
+    setChatInput('');
   }, [section]);
 
   if (!section) return null;
 
   const titles = {
-    message: 'Messages',
+    message: 'Organizer Chat',
     contact: 'Contact Us',
     settings: 'Settings',
     help: 'Helps & FAQs',
@@ -366,7 +649,7 @@ export function DrawerInfoModal({ section, onClose }) {
     <Modal visible={!!section} transparent animationType="fade" onRequestClose={onClose}>
       <View style={styles.backdrop}>
         <TouchableOpacity style={styles.dismissArea} activeOpacity={1} onPress={onClose} />
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, { maxHeight: '82%' }]}>
           <View style={styles.handle} />
           <View style={styles.sheetHeader}>
             <Text style={styles.sheetTitle}>{titles[section] || 'EventHub'}</Text>
@@ -380,7 +663,9 @@ export function DrawerInfoModal({ section, onClose }) {
               <View style={styles.proBanner}>
                 <MaterialCommunityIcons name="crown" size={32} color="#00C7E6" />
                 <View style={{ flex: 1 }}>
-                  <Text style={styles.proTitle}>VIP Access & Zero Booking Fees</Text>
+                  <Text style={styles.proTitle}>
+                    {user.isPro ? 'EventHub Pro Active!' : 'VIP Access & Zero Booking Fees'}
+                  </Text>
                   <Text style={styles.proSub}>$9.99/month • Cancel anytime</Text>
                 </View>
               </View>
@@ -389,32 +674,66 @@ export function DrawerInfoModal({ section, onClose }) {
                 • Instant QR ticket transfers with friends{'\n'}
                 • Priority front-row seat selection
               </Text>
+              <PrimaryButton
+                title={user.isPro ? 'PRO ACTIVE' : 'ACTIVATE PRO TRIAL'}
+                showArrow={false}
+                onPress={() => {
+                  setUser((p) => ({ ...p, isPro: true }));
+                  showToast('Welcome to EventHub Pro!', 'crown');
+                  onClose();
+                }}
+              />
             </View>
           )}
 
           {section === 'settings' && (
-            <View style={{ gap: 16, marginBottom: 24 }}>
+            <View style={{ gap: 14, marginBottom: 16 }}>
               <View style={styles.settingRow}>
                 <Text style={styles.settingLabel}>Event Reminders (Push)</Text>
                 <Switch
-                  value={pushEnabled}
-                  onValueChange={setPushEnabled}
+                  value={settings.pushNotifications}
+                  onValueChange={(v) =>
+                    setSettings((s) => ({ ...s, pushNotifications: v }))
+                  }
                   trackColor={{ false: '#D6D6E0', true: COLORS.primary }}
                 />
               </View>
               <View style={styles.settingRow}>
                 <Text style={styles.settingLabel}>Weekly Digest Emails</Text>
                 <Switch
-                  value={emailEnabled}
-                  onValueChange={setEmailEnabled}
+                  value={settings.emailDigest}
+                  onValueChange={(v) => setSettings((s) => ({ ...s, emailDigest: v }))}
                   trackColor={{ false: '#D6D6E0', true: COLORS.primary }}
                 />
               </View>
+              <View style={styles.settingRow}>
+                <Text style={styles.settingLabel}>Nearby Location Services</Text>
+                <Switch
+                  value={settings.locationServices}
+                  onValueChange={(v) =>
+                    setSettings((s) => ({ ...s, locationServices: v }))
+                  }
+                  trackColor={{ false: '#D6D6E0', true: COLORS.primary }}
+                />
+              </View>
+
+              <TouchableOpacity
+                onPress={() => {
+                  resetDemoData();
+                  onClose();
+                }}
+                style={styles.resetDemoBtn}
+              >
+                <Ionicons name="refresh" size={16} color={COLORS.red} />
+                <Text style={styles.resetDemoText}>Reset Demo Data</Text>
+              </TouchableOpacity>
+
+              <PrimaryButton title="DONE" showArrow={false} onPress={onClose} />
             </View>
           )}
 
           {section === 'help' && (
-            <View style={{ gap: 12, marginBottom: 22 }}>
+            <View style={{ gap: 12, marginBottom: 18 }}>
               <View style={styles.faqCard}>
                 <Text style={styles.faqQ}>How do I use my booked ticket?</Text>
                 <Text style={styles.faqA}>
@@ -422,32 +741,63 @@ export function DrawerInfoModal({ section, onClose }) {
                 </Text>
               </View>
               <View style={styles.faqCard}>
-                <Text style={styles.faqQ}>Can I invite friends for $20 credit?</Text>
+                <Text style={styles.faqQ}>How do I get the $20 ticket discount?</Text>
                 <Text style={styles.faqA}>
-                  Yes! Tap Invite on the Home banner or Event Details page to share with friends.
+                  Enter promo code EVENT20 at checkout or invite friends via the Home banner!
                 </Text>
               </View>
+              <PrimaryButton title="GOT IT" showArrow={false} onPress={onClose} />
             </View>
           )}
 
           {section === 'message' && (
-            <View style={{ gap: 12, marginBottom: 22 }}>
-              <View style={styles.notifRow}>
-                <View style={[styles.notifIcon, { backgroundColor: '#EEF0FF' }]}>
-                  <Ionicons name="chatbubble" size={18} color={COLORS.primary} />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Text style={styles.notifTitle}>Ashfak Sayem (Organizer)</Text>
-                  <Text style={styles.notifTime}>
-                    Gates open at 3:30 PM — bring your digital QR pass!
-                  </Text>
-                </View>
+            <View style={{ gap: 10 }}>
+              <ScrollView style={styles.chatBox} showsVerticalScrollIndicator={false}>
+                {messages.map((m) => (
+                  <View
+                    key={m.id}
+                    style={[
+                      styles.chatBubble,
+                      m.fromMe ? styles.chatBubbleMe : styles.chatBubbleOther,
+                    ]}
+                  >
+                    <Text style={[styles.chatText, m.fromMe && { color: COLORS.white }]}>
+                      {m.text}
+                    </Text>
+                    <Text
+                      style={[
+                        styles.chatTime,
+                        m.fromMe && { color: 'rgba(255,255,255,0.75)' },
+                      ]}
+                    >
+                      {m.time}
+                    </Text>
+                  </View>
+                ))}
+              </ScrollView>
+              <View style={styles.chatInputRow}>
+                <TextInput
+                  style={styles.chatTextInput}
+                  placeholder="Message organizer..."
+                  placeholderTextColor="#9D9898"
+                  value={chatInput}
+                  onChangeText={setChatInput}
+                />
+                <TouchableOpacity
+                  onPress={() => {
+                    sendMessage(chatInput);
+                    setChatInput('');
+                  }}
+                  style={styles.chatSendBtn}
+                >
+                  <Ionicons name="send" size={18} color={COLORS.white} />
+                </TouchableOpacity>
               </View>
             </View>
           )}
 
           {section === 'contact' && (
-            <View style={{ gap: 12, marginBottom: 22 }}>
+            <View style={{ gap: 12, marginBottom: 14 }}>
               <TextInput
                 style={styles.contactInput}
                 placeholder="Write your message to EventHub Support..."
@@ -461,26 +811,20 @@ export function DrawerInfoModal({ section, onClose }) {
                   Support ticket submitted! We will reply shortly.
                 </Text>
               )}
+              <PrimaryButton
+                title={sent ? 'DONE' : 'SEND MESSAGE'}
+                showArrow={false}
+                onPress={() => {
+                  if (!sent) {
+                    setSent(true);
+                    showToast('Support message sent!', 'mail');
+                  } else {
+                    onClose();
+                  }
+                }}
+              />
             </View>
           )}
-
-          <PrimaryButton
-            title={
-              section === 'contact' && !sent
-                ? 'SEND MESSAGE'
-                : section === 'upgrade'
-                ? 'ACTIVATE PRO TRIAL'
-                : 'DONE'
-            }
-            showArrow={false}
-            onPress={() => {
-              if (section === 'contact' && !sent) {
-                setSent(true);
-              } else {
-                onClose();
-              }
-            }}
-          />
         </View>
       </View>
     </Modal>
@@ -502,7 +846,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 34,
     paddingHorizontal: 22,
     paddingTop: 12,
-    paddingBottom: 28,
+    paddingBottom: 26,
   },
   handle: {
     alignSelf: 'center',
@@ -523,6 +867,11 @@ const styles = StyleSheet.create({
     fontWeight: '600',
     color: COLORS.title,
   },
+  markReadLink: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primary,
+  },
   eventName: {
     fontSize: 17,
     fontWeight: '600',
@@ -532,22 +881,22 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.textSecondary,
     marginTop: 4,
-    marginBottom: 18,
+    marginBottom: 16,
   },
   subHeading: {
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '600',
     color: COLORS.title,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   tierRow: {
     flexDirection: 'row',
     gap: 12,
-    marginBottom: 18,
+    marginBottom: 16,
   },
   tierCard: {
     flex: 1,
-    padding: 14,
+    padding: 12,
     borderRadius: 14,
     borderWidth: 1,
     borderColor: '#E4DFDF',
@@ -559,14 +908,22 @@ const styles = StyleSheet.create({
   },
   tierTitle: {
     fontSize: 14,
-    fontWeight: '600',
+    fontWeight: '700',
     color: COLORS.title,
+  },
+  tierPerk: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  tierPerkActive: {
+    color: 'rgba(255,255,255,0.8)',
   },
   tierPrice: {
     fontSize: 18,
     fontWeight: '700',
     color: COLORS.primary,
-    marginTop: 4,
+    marginTop: 6,
   },
   tierTitleActive: {
     color: COLORS.white,
@@ -575,24 +932,76 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    marginBottom: 18,
+    marginBottom: 14,
   },
   qtyControls: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 16,
+    gap: 14,
   },
   qtyBtn: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: 10,
     backgroundColor: COLORS.primarySoft,
     alignItems: 'center',
     justifyContent: 'center',
   },
   qtyValue: {
-    fontSize: 18,
+    fontSize: 17,
     fontWeight: '700',
+    color: COLORS.title,
+  },
+  promoRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginBottom: 16,
+  },
+  promoInput: {
+    flex: 1,
+    height: 44,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+    fontSize: 13,
+    color: COLORS.title,
+  },
+  promoApplyBtn: {
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: 16,
+    borderRadius: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  promoApplyText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  payRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 16,
+  },
+  payChip: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    paddingHorizontal: 12,
+    paddingVertical: 9,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+  },
+  payChipActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  payText: {
+    fontSize: 12,
+    fontWeight: '600',
     color: COLORS.title,
   },
   totalRow: {
@@ -602,11 +1011,17 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     borderTopWidth: 1,
     borderTopColor: '#EFEFEF',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   totalLabel: {
-    fontSize: 15,
+    fontSize: 14,
+    fontWeight: '600',
+    color: COLORS.title,
+  },
+  paySub: {
+    fontSize: 12,
     color: COLORS.textSecondary,
+    marginTop: 2,
   },
   totalValue: {
     fontSize: 22,
@@ -620,7 +1035,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   successTitle: {
     fontSize: 20,
@@ -631,37 +1046,91 @@ const styles = StyleSheet.create({
     width: '100%',
     backgroundColor: '#F7F8FF',
     borderRadius: 20,
-    padding: 18,
-    marginBottom: 20,
+    padding: 16,
+    marginBottom: 16,
     borderWidth: 1,
     borderColor: '#E1E5FF',
   },
-  ticketEvent: {
-    fontSize: 17,
+  ticketTopBadgeRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  tierBadge: {
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  tierBadgeText: {
+    color: COLORS.white,
+    fontSize: 11,
+    fontWeight: '700',
+  },
+  ticketPaidText: {
+    fontSize: 13,
     fontWeight: '700',
     color: COLORS.title,
-    marginBottom: 6,
+  },
+  ticketEvent: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: COLORS.title,
+    marginBottom: 4,
   },
   ticketMeta: {
-    fontSize: 13,
+    fontSize: 12,
     color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  gateRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 14,
+    backgroundColor: COLORS.white,
+    borderRadius: 12,
+    padding: 10,
+  },
+  gateCell: {
+    alignItems: 'center',
+    flex: 1,
+  },
+  gateLabel: {
+    fontSize: 10,
+    color: COLORS.textSecondary,
+    fontWeight: '600',
+  },
+  gateVal: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.title,
     marginTop: 2,
   },
   dashedLine: {
     borderBottomWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: '#C5CAFA',
-    marginVertical: 16,
+    marginVertical: 14,
   },
   qrCenter: {
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
   },
   ticketCode: {
     fontSize: 12,
     fontWeight: '700',
     color: COLORS.primary,
-    letterSpacing: 0.6,
+    letterSpacing: 0.8,
+  },
+  cancelTicketBtn: {
+    marginTop: 12,
+    paddingVertical: 6,
+  },
+  cancelTicketText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.red,
   },
   friendSearchBox: {
     flexDirection: 'row',
@@ -737,6 +1206,9 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 14,
   },
+  notifUnread: {
+    backgroundColor: '#F3F5FF',
+  },
   notifIcon: {
     width: 42,
     height: 42,
@@ -754,6 +1226,108 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 3,
+  },
+  unreadDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
+  },
+  orgCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginBottom: 14,
+  },
+  orgModalAvatar: {
+    width: 56,
+    height: 56,
+    borderRadius: 16,
+    backgroundColor: '#E5E7EB',
+  },
+  orgModalName: {
+    fontSize: 17,
+    fontWeight: '700',
+    color: COLORS.title,
+  },
+  orgModalRole: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+  },
+  orgModalStats: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: COLORS.primary,
+    marginTop: 3,
+  },
+  orgFollowBtn: {
+    backgroundColor: COLORS.primarySoft,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 10,
+  },
+  orgFollowingBtn: {
+    backgroundColor: COLORS.primary,
+  },
+  orgFollowText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  orgBio: {
+    fontSize: 14,
+    lineHeight: 21,
+    color: COLORS.textSecondary,
+    marginBottom: 16,
+  },
+  hostedItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: '#FAFAFC',
+    padding: 10,
+    borderRadius: 12,
+    marginBottom: 8,
+  },
+  hostedItemText: {
+    flex: 1,
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.title,
+  },
+  hostedItemPrice: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  fieldInput: {
+    height: 46,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 14,
+    fontSize: 14,
+    color: COLORS.title,
+    marginBottom: 14,
+  },
+  tagsWrap: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+  },
+  interestChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 18,
+    backgroundColor: COLORS.primarySoft,
+  },
+  interestChipActive: {
+    backgroundColor: COLORS.primary,
+  },
+  interestText: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: COLORS.primary,
   },
   proBanner: {
     flexDirection: 'row',
@@ -782,12 +1356,27 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 6,
+    paddingVertical: 4,
   },
   settingLabel: {
     fontSize: 15,
     fontWeight: '500',
     color: COLORS.title,
+  },
+  resetDemoBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#FFF2F2',
+    marginTop: 4,
+  },
+  resetDemoText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.red,
   },
   faqCard: {
     backgroundColor: '#F7F8FC',
@@ -804,6 +1393,57 @@ const styles = StyleSheet.create({
     fontSize: 13,
     color: COLORS.textSecondary,
     lineHeight: 19,
+  },
+  chatBox: {
+    maxHeight: 230,
+    marginBottom: 8,
+  },
+  chatBubble: {
+    maxWidth: '82%',
+    padding: 11,
+    borderRadius: 14,
+    marginBottom: 8,
+  },
+  chatBubbleOther: {
+    alignSelf: 'flex-start',
+    backgroundColor: '#F2F3F9',
+  },
+  chatBubbleMe: {
+    alignSelf: 'flex-end',
+    backgroundColor: COLORS.primary,
+  },
+  chatText: {
+    fontSize: 13,
+    color: COLORS.title,
+    lineHeight: 19,
+  },
+  chatTime: {
+    fontSize: 10,
+    color: COLORS.textSecondary,
+    marginTop: 4,
+  },
+  chatInputRow: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'center',
+  },
+  chatTextInput: {
+    flex: 1,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 16,
+    fontSize: 14,
+    color: COLORS.title,
+  },
+  chatSendBtn: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    backgroundColor: COLORS.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   contactInput: {
     height: 96,

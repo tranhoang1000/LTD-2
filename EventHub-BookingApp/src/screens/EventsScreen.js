@@ -49,12 +49,15 @@ function EmptyCalendarIllustration() {
 }
 
 export default function EventsScreen({ navigation }) {
-  const { events, bookedIds } = useApp();
+  const { events, tickets, bookedIds } = useApp();
   const [activeTab, setActiveTab] = useState('upcoming');
   const [selectedTicketEvent, setSelectedTicketEvent] = useState(null);
 
   const myBookedEvents = events.filter((e) => bookedIds.includes(e.id));
   const showEmpty = activeTab === 'past' || myBookedEvents.length === 0;
+  const activeTicket = selectedTicketEvent
+    ? tickets.find((t) => t.eventId === selectedTicketEvent.id)
+    : null;
 
   return (
     <ScreenBackground>
@@ -67,12 +70,20 @@ export default function EventsScreen({ navigation }) {
             </TouchableOpacity>
             <Text style={styles.headerTitle}>Events</Text>
           </View>
-          <TouchableOpacity
-            onPress={() => navigation.navigate('SeeAllEvents')}
-            hitSlop={10}
-          >
-            <Ionicons name="ellipsis-vertical" size={22} color={COLORS.title} />
-          </TouchableOpacity>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Calendar')}
+              hitSlop={10}
+            >
+              <Ionicons name="calendar-outline" size={22} color={COLORS.title} />
+            </TouchableOpacity>
+            <TouchableOpacity
+              onPress={() => navigation.navigate('SeeAllEvents')}
+              hitSlop={10}
+            >
+              <Ionicons name="ellipsis-vertical" size={22} color={COLORS.title} />
+            </TouchableOpacity>
+          </View>
         </View>
 
         {/* Segmented Control */}
@@ -135,6 +146,7 @@ export default function EventsScreen({ navigation }) {
                 style={styles.card}
               >
                 <EventImage
+                  source={item.cardImage}
                   artworkKey={item.artworkKey}
                   fallbackColor={item.fallbackColor}
                   style={styles.thumb}
@@ -166,6 +178,7 @@ export default function EventsScreen({ navigation }) {
         <TicketCheckoutModal
           visible={!!selectedTicketEvent}
           event={selectedTicketEvent}
+          existingTicket={activeTicket}
           initialShowPass
           onClose={() => setSelectedTicketEvent(null)}
         />
@@ -187,6 +200,11 @@ const styles = StyleSheet.create({
     paddingBottom: 16,
   },
   headerLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+  },
+  headerActions: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,

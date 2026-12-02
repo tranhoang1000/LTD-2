@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
+  Animated,
   View,
   Text,
   Image,
@@ -30,7 +31,20 @@ export default function MenuDrawer({ navigationRef }) {
   const { user, drawerOpen, setDrawerOpen, bookmarks } = useApp();
   const { width: winWidth, height: winHeight } = useWindowDimensions();
   const [modalSection, setModalSection] = useState(null);
+  const slideAnim = useRef(new Animated.Value(0)).current;
   const frameWidth = Math.min(winWidth, 430);
+
+  useEffect(() => {
+    if (drawerOpen) {
+      slideAnim.setValue(0);
+      Animated.spring(slideAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 65,
+        friction: 11,
+      }).start();
+    }
+  }, [drawerOpen, slideAnim]);
 
   if (!drawerOpen && !modalSection) return null;
 
@@ -44,7 +58,7 @@ export default function MenuDrawer({ navigationRef }) {
       return;
     }
     if (id === 'calendar') {
-      navigationRef.current?.navigate('MainApp', { screen: 'EventsTab' });
+      navigationRef.current?.navigate('Calendar');
       return;
     }
     if (id === 'bookmark') {
@@ -63,15 +77,35 @@ export default function MenuDrawer({ navigationRef }) {
       {drawerOpen && (
         <View style={styles.overlay}>
           {/* Left White Drawer Panel */}
-          <SafeAreaView
-            style={[styles.drawerPanel, { width: frameWidth * 0.68 }]}
-            edges={['top', 'bottom']}
+          <Animated.View
+            style={{
+              opacity: slideAnim,
+              transform: [
+                {
+                  translateX: slideAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [-60, 0],
+                  }),
+                },
+              ],
+            }}
           >
-            <View style={styles.topSection}>
-              <View style={styles.profileSection}>
-                <Image source={user.avatar} style={styles.avatar} />
-                <Text style={styles.userName}>{user.name}</Text>
-              </View>
+            <SafeAreaView
+              style={[styles.drawerPanel, { width: frameWidth * 0.68, flex: 1 }]}
+              edges={['top', 'bottom']}
+            >
+              <View style={styles.topSection}>
+                <View style={styles.profileSection}>
+                  <Image source={user.avatar} style={styles.avatar} />
+                  <View style={styles.nameRow}>
+                    <Text style={styles.userName}>{user.name}</Text>
+                    {user.isPro && (
+                      <View style={styles.proPill}>
+                        <Text style={styles.proPillText}>PRO</Text>
+                      </View>
+                    )}
+                  </View>
+                </View>
 
               <View style={styles.menuList}>
                 {MENU_ITEMS.map((item) => (
@@ -102,9 +136,12 @@ export default function MenuDrawer({ navigationRef }) {
               style={styles.upgradeBtn}
             >
               <MaterialCommunityIcons name="crown" size={20} color="#00D2E6" />
-              <Text style={styles.upgradeText}>Upgrade Pro</Text>
+              <Text style={styles.upgradeText}>
+                {user.isPro ? 'Pro Active' : 'Upgrade Pro'}
+              </Text>
             </TouchableOpacity>
           </SafeAreaView>
+          </Animated.View>
 
           {/* Right Scaled Home Preview Card matching Figma "Menu White" */}
           <TouchableOpacity
@@ -112,7 +149,22 @@ export default function MenuDrawer({ navigationRef }) {
             onPress={() => setDrawerOpen(false)}
             style={[styles.rightBackdrop, { paddingVertical: winHeight * 0.08 }]}
           >
-            <View style={[styles.homePreviewCard, { width: frameWidth * 0.72 }]}>
+            <Animated.View
+              style={[
+                styles.homePreviewCard,
+                {
+                  width: frameWidth * 0.72,
+                  transform: [
+                    {
+                      scale: slideAnim.interpolate({
+                        inputRange: [0, 1],
+                        outputRange: [1, 0.96],
+                      }),
+                    },
+                  ],
+                },
+              ]}
+            >
           <View style={styles.previewBlueTop}>
             <View style={styles.previewTopRow}>
               <Ionicons name="menu" size={18} color="#FFF" />
@@ -135,7 +187,11 @@ export default function MenuDrawer({ navigationRef }) {
             </View>
             <Text style={styles.previewSectionTitle}>Upcoming Events</Text>
             <View style={styles.previewCardBox}>
-              <EventArtwork artworkKey="band_hands" style={styles.previewCardThumb} />
+              <Image
+                source={require('../../assets/images/event_band_hands.jpg')}
+                style={styles.previewCardThumb}
+                resizeMode="cover"
+              />
               <Text numberOfLines={1} style={styles.previewCardTxt}>
                 International Band...
               </Text>
@@ -152,10 +208,14 @@ export default function MenuDrawer({ navigationRef }) {
             </View>
             <Text style={[styles.previewSectionTitle, { marginTop: 14 }]}>Nearby You</Text>
             <View style={styles.previewCardBox}>
-              <EventArtwork artworkKey="mother_day" style={styles.previewCardThumb} />
+              <Image
+                source={require('../../assets/images/event_mother_day.jpg')}
+                style={styles.previewCardThumb}
+                resizeMode="cover"
+              />
             </View>
           </View>
-            </View>
+            </Animated.View>
           </TouchableOpacity>
         </View>
       )}
@@ -198,6 +258,22 @@ const styles = StyleSheet.create({
     fontSize: 19,
     fontWeight: '600',
     color: COLORS.title,
+  },
+  nameRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  proPill: {
+    backgroundColor: '#E7FCFF',
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: 8,
+  },
+  proPillText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#00B8D4',
   },
   menuList: {
     gap: 24,
@@ -310,6 +386,7 @@ const styles = StyleSheet.create({
     ...SHADOWS.soft,
   },
   previewCardThumb: {
+    width: '100%',
     height: 90,
     borderRadius: 10,
     overflow: 'hidden',

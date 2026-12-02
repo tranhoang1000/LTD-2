@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import {
   View,
   Text,
+  Image,
   FlatList,
   useWindowDimensions,
   TouchableOpacity,
@@ -62,7 +63,11 @@ function PhoneMockupExplore() {
         <View style={styles.mockCardsRow}>
           <View style={styles.mockEventCard}>
             <View style={styles.mockCardImg}>
-              <EventArtwork artworkKey="gala_festival" style={StyleSheet.absoluteFillObject} />
+              <Image
+                source={require('../../assets/images/event_gala_festival.jpg')}
+                style={styles.mockCardImgFill}
+                resizeMode="cover"
+              />
               <View style={styles.mockDateBadge}>
                 <Text style={styles.mockDateText}>10{'\n'}JUN</Text>
               </View>
@@ -74,7 +79,11 @@ function PhoneMockupExplore() {
           </View>
           <View style={styles.mockEventCard}>
             <View style={styles.mockCardImg}>
-              <EventArtwork artworkKey="band_hands" style={StyleSheet.absoluteFillObject} />
+              <Image
+                source={require('../../assets/images/event_band_hands.jpg')}
+                style={styles.mockCardImgFill}
+                resizeMode="cover"
+              />
               <View style={styles.mockDateBadge}>
                 <Text style={styles.mockDateText}>14{'\n'}JUN</Text>
               </View>
@@ -172,7 +181,11 @@ function PhoneMockupMap() {
           <Ionicons name="musical-notes" size={11} color="#FFF" />
         </View>
         <View style={styles.mockMapBottomCard}>
-          <EventArtwork artworkKey="mother_day" style={styles.mockMapThumb} />
+          <Image
+            source={require('../../assets/images/event_mother_day.jpg')}
+            style={styles.mockMapThumb}
+            resizeMode="cover"
+          />
           <View style={{ flex: 1 }}>
             <Text style={styles.mockReminderDate}>Wed, Apr 28 • 5:30 PM</Text>
             <Text numberOfLines={1} style={styles.mockReminderTitle}>
@@ -224,6 +237,11 @@ export default function OnboardingScreen({ navigation }) {
         horizontal
         pagingEnabled
         showsHorizontalScrollIndicator={false}
+        getItemLayout={(_, index) => ({
+          length: slideWidth,
+          offset: slideWidth * index,
+          index,
+        })}
         onViewableItemsChanged={onViewRef.current}
         viewabilityConfig={{ viewAreaCoveragePercentThreshold: 50 }}
         renderItem={({ item, index }) => (
@@ -373,10 +391,19 @@ const styles = StyleSheet.create({
     borderColor: '#F1F1F5',
   },
   mockCardImg: {
+    width: '100%',
     height: 76,
     borderRadius: 9,
     padding: 5,
     overflow: 'hidden',
+    position: 'relative',
+  },
+  mockCardImgFill: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
   },
   mockDateBadge: {
     width: 26,
